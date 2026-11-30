@@ -106,7 +106,7 @@
     <string name="snow_now">Schnee jetzt</string>
     <string name="no_snow">kein Schnee</string>
 
-    <string name="clock_today">heute um %1$s Uhr</string>
+    <string name="clock_today">um %1$s Uhr</string>
     <string name="clock_tomorrow">morgen um %1$s Uhr</string>
     <string name="clock_day_after_tomorrow">übermorgen um %1$s Uhr</string>
     <string name="clock_date">am %1$s um %2$s Uhr</string>

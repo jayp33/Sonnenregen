@@ -41,7 +41,7 @@ object TestPhrases {
         summarySnowOngoing = "Snow is not expected to end within the forecast horizon.",
         summaryNoSnow = "No snow expected within the forecast horizon.",
         clock = ClockPhrases(
-            today = "today at %1\$s",
+            today = "at %1\$s",
             tomorrow = "tomorrow at %1\$s",
             dayAfterTomorrow = "the day after tomorrow at %1\$s",
             date = "on %1\$s at %2\$s",
@@ -88,7 +88,7 @@ object TestPhrases {
         summarySnowOngoing = "Der Schnee endet innerhalb des Vorhersagezeitraums nicht.",
         summaryNoSnow = "Innerhalb des Vorhersagezeitraums ist kein Schnee zu erwarten.",
         clock = ClockPhrases(
-            today = "heute um %1\$s Uhr",
+            today = "um %1\$s Uhr",
             tomorrow = "morgen um %1\$s Uhr",
             dayAfterTomorrow = "übermorgen um %1\$s Uhr",
             date = "am %1\$s um %2\$s Uhr",

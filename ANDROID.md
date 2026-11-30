@@ -43,7 +43,7 @@ which reads the templates from resources. The domain model only carries
 structured data (`Change`, `Condition`, `minutes`), never display strings.
 
 By default, events more than 90 minutes away are rendered as a clock time in the
-city's own offset: `heute um 18:30 Uhr`, `morgen um 08:00 Uhr`, `übermorgen um
+city's own offset: `um 18:30 Uhr` (today), `morgen um 08:00 Uhr`, `übermorgen um
 08:00 Uhr`, or a dated fallback. Inside the 90-minute nowcast window the relative
 countdown stays (`in 45 Min.`). The global **Uhrzeit statt Dauer anzeigen**
 switch (`clock_times` in DataStore, on by default) restores the old duration
@@ -60,7 +60,7 @@ German durations use `Std.`/`Min.` instead of `h`/`min`:
 With clock times enabled the compact line instead reads:
 
 - `Sonne morgen um 08:00 Uhr, kein Regen`
-- `Regen in 30 Min., Sonne heute um 17:00 Uhr`
+- `Regen in 30 Min., Sonne um 17:00 Uhr`
 
 ## Multiple cities
 
@@ -318,8 +318,8 @@ manual refreshes.
   city's compact line puts the sooner event first. With the default clock-time
   style, events beyond 90 minutes use an absolute time:
   - `Sun tomorrow at 08:00, no rain` / `Sonne morgen um 08:00 Uhr, kein Regen`
-  - `Rain in 30 min, sun today at 17:00` /
-    `Regen in 30 Min., Sonne heute um 17:00 Uhr`
+  - `Rain in 30 min, sun at 17:00` /
+    `Regen in 30 Min., Sonne um 17:00 Uhr`
   - `Snow the day after tomorrow at 06:00, sun in 45 min` /
     `Schnee übermorgen um 06:00 Uhr, Sonne in 45 Min.`
   With the clock-time switch off, the old duration wording returns:

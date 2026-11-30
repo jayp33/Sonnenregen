@@ -308,7 +308,7 @@ object ForecastFormatter {
         change.minutes != null &&
         change.minutes > CLOCK_THRESHOLD_MINUTES
 
-    /** "heute um 18:30 Uhr", "tomorrow at 08:00", ... in the city's own offset. */
+    /** "um 18:30 Uhr" for today, "tomorrow at 08:00", ... in the city's own offset. */
     private fun clockLabel(
         at: OffsetDateTime,
         reference: OffsetDateTime,

@@ -270,10 +270,10 @@ class ForecastFormatterTest {
     }
 
     @Test
-    fun clock_times_name_today_and_the_day_after_tomorrow() {
+    fun clock_times_omit_today_and_name_the_day_after_tomorrow() {
         val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
         val laterToday = changeAt(
-            Condition.SUN,
+            Condition.RAIN,
             at = OffsetDateTime.parse("2026-11-30T18:30:00+01:00"),
             minutes = 630,
         )
@@ -284,11 +284,21 @@ class ForecastFormatterTest {
         )
 
         assertEquals(
-            "Sun today at 18:30, no rain",
+            "Rain at 18:30, no sun",
             ForecastFormatter.compact(
-                sun = laterToday,
-                rain = change(Condition.RAIN),
+                sun = change(Condition.SUN),
+                rain = laterToday,
                 phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Regen um 18:30 Uhr, keine Sonne",
+            ForecastFormatter.compact(
+                sun = change(Condition.SUN),
+                rain = laterToday,
+                phrases = german,
                 clockTimes = true,
                 now = reference,
             ),
@@ -350,7 +360,7 @@ class ForecastFormatterTest {
             ),
         )
         assertEquals(
-            "Sun today at 09:31, no rain",
+            "Sun at 09:31, no rain",
             ForecastFormatter.compact(
                 sun = justPast,
                 rain = change(Condition.RAIN),
@@ -401,6 +411,11 @@ class ForecastFormatterTest {
             at = OffsetDateTime.parse("2026-12-01T08:00:00+01:00"),
             minutes = 720,
         )
+        val laterTonight = changeAt(
+            Condition.RAIN,
+            at = OffsetDateTime.parse("2026-11-30T23:00:00+01:00"),
+            minutes = 180,
+        )
 
         assertEquals(
             "Sunshine starts tomorrow at 08:00.",
@@ -415,6 +430,24 @@ class ForecastFormatterTest {
             "Sonne scheint morgen um 08:00 Uhr.",
             ForecastFormatter.verbose(
                 tomorrowMorning,
+                german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Rain starts at 23:00.",
+            ForecastFormatter.verbose(
+                laterTonight,
+                english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Regen beginnt um 23:00 Uhr.",
+            ForecastFormatter.verbose(
+                laterTonight,
                 german,
                 clockTimes = true,
                 now = reference,

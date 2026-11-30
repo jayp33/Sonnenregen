@@ -106,7 +106,7 @@
     <string name="snow_now">Snow now</string>
     <string name="no_snow">no snow</string>
 
-    <string name="clock_today">today at %1$s</string>
+    <string name="clock_today">at %1$s</string>
     <string name="clock_tomorrow">tomorrow at %1$s</string>
     <string name="clock_day_after_tomorrow">the day after tomorrow at %1$s</string>
     <string name="clock_date">on %1$s at %2$s</string>
