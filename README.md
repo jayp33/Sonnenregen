@@ -50,6 +50,11 @@ and German, selected by device locale.
   (12:30).`) using the city's timezone; with no lead the wording stays present
   tense. Shifting event times reschedule the job without posting twice, and a
   failed refresh leaves it untouched.
+- **Optional faster updates around changes**: two off-by-default switches speed
+  up only the cities shown in the notification. The first refreshes every 5
+  minutes while sun, rain or snow is due to start or end within the next 90
+  minutes; the second refreshes every minute while a condition is already
+  ongoing. Hidden cities stay on the normal 15-minute cycle.
 - **Multiple cities**: add or remove WetterOnline slugs (`berlin`, `hamburg`, …)
   in the app. Slugs stay lowercase for URLs; the app shows the real place name
   from WetterOnline (`frankfurt-oder` → `Frankfurt (Oder)`,
@@ -85,9 +90,10 @@ and German, selected by device locale.
 - **Freshness at a glance**: a global `Updated x min ago` under the title, plus a
   per-city one inside each collapsed details block. Both tick live.
 - **Battery-friendly**: WorkManager refreshes every 15 minutes while connected.
-  There is no foreground service and no exact unlock-event detection; Doze
-  defers work and pending jobs catch up after unlock. The notification's
-  chronometer shows the age of the last successful fetch.
+  The optional faster chain only follows notification cities with an imminent
+  or ongoing change. There is no foreground service and no exact unlock-event
+  detection; Doze defers work and pending jobs catch up after unlock. The
+  notification's chronometer shows the age of the last successful fetch.
 - **Optional Doze exemption**: a button on the main screen opens the Android
   dialog to exempt Sonnenregen from battery optimization, for devices where
   alerts or the ongoing notification get delayed. It turns into a status line

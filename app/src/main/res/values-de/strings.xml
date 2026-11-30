@@ -49,6 +49,10 @@
     <string name="enable_notification">Laufende Benachrichtigung aktivieren</string>
     <string name="clock_times_setting">Uhrzeit statt Dauer anzeigen</string>
     <string name="clock_times_hint">Ereignisse, die mehr als 90 Minuten entfernt sind, erscheinen als „morgen um 08:00 Uhr“ statt „in 15 Std.“. Innerhalb von 90 Minuten bleibt der Countdown.</string>
+    <string name="frequent_refresh_setting">Häufiger aktualisieren bei Wetteränderungen</string>
+    <string name="frequent_refresh_hint">Für Orte in der Benachrichtigung alle 5 Minuten aktualisieren, solange Sonne, Regen oder Schnee innerhalb der nächsten 90 Minuten beginnt oder endet.</string>
+    <string name="frequent_refresh_active_setting">Jede Minute bei laufendem Ereignis</string>
+    <string name="frequent_refresh_active_hint">Wenn Sonne, Regen oder Schnee in einem Benachrichtigungsort gerade andauert, jede Minute statt alle 5 Minuten aktualisieren.</string>
     <string name="allow_notifications">Benachrichtigungen erlauben</string>
     <string name="ignore_battery_optimizations">Von Akku-Optimierung ausnehmen</string>
     <string name="battery_optimizations_hint">Damit Alarme und die Dauerbenachrichtigung nicht durch den Doze-Modus verzögert werden.</string>

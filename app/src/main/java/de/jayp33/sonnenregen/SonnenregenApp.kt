@@ -19,6 +19,7 @@ class SonnenregenApp : Application() {
             try {
                 if (WeatherStore(this@SonnenregenApp).isEnabled()) {
                     WeatherScheduler.schedule(this@SonnenregenApp)
+                    WeatherScheduler.updateFrequent(this@SonnenregenApp)
                 }
             } catch (exc: Exception) {
                 Log.w(TAG, "Could not restore weather schedule", exc)

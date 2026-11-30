@@ -26,6 +26,7 @@ class BootReceiver : BroadcastReceiver() {
                 val store = WeatherStore(context)
                 if (!store.isEnabled()) return@launch
                 WeatherScheduler.schedule(context)
+                WeatherScheduler.updateFrequent(context)
                 WeatherNotifier.show(context, store.statuses())
             } catch (exc: Exception) {
                 Log.w(TAG, "Could not restore weather notifications", exc)

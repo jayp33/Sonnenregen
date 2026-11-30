@@ -33,7 +33,22 @@ class WeatherWorker(
     override suspend fun doWork(): Result {
         if (!store.isEnabled()) return Result.success()
 
-        val cities = store.cities()
+        val frequent = inputData.getBoolean(KEY_FREQUENT, false)
+        val requestedCities = inputData.getNullableStringArray(KEY_CITIES)?.toSet()
+        val configuredCities = store.cities()
+        val cities = if (requestedCities == null) {
+            configuredCities
+        } else {
+            // The frequent mode only follows cities that are still visible in
+            // the notification; a visibility toggle can happen while it waits.
+            val hidden = store.hiddenCities()
+            configuredCities.filter { it in requestedCities && it !in hidden }
+        }
+        if (cities.isEmpty()) {
+            scheduleNextFrequent(append = frequent)
+            return Result.success()
+        }
+
         val outcomes = coroutineScope {
             cities.associateWith { city -> async { fetchLimit.withPermit { fetch(city) } } }
                 .mapValues { (_, deferred) -> deferred.await() }
@@ -62,12 +77,20 @@ class WeatherWorker(
         val staleCities = outcomes.filterValues { it is Outcome.Failure }.keys
         notifier.show(applicationContext, store.statuses(staleCities))
 
+        scheduleNextFrequent(append = frequent)
+
         return when {
-            cities.isEmpty() -> Result.success()
             successful.isNotEmpty() -> Result.success()
             outcomes.values.any { it is Outcome.Failure && it.retryable } -> Result.retry()
             else -> Result.failure()
         }
+    }
+
+    /** Chain the next optional fast run; normal 15-minute work is unaffected. */
+    private suspend fun scheduleNextFrequent(append: Boolean) {
+        runCatching {
+            WeatherScheduler.updateFrequent(applicationContext, append = append)
+        }.onFailure { Log.w(TAG, "Could not schedule frequent refresh", it) }
     }
 
     private suspend fun fetch(city: String): Outcome = try {
@@ -94,8 +117,11 @@ class WeatherWorker(
         data class Failure(val retryable: Boolean) : Outcome
     }
 
-    private companion object {
-        const val TAG = "WeatherWorker"
-        const val MAX_CONCURRENT_FETCHES = 2
+    companion object {
+        const val KEY_FREQUENT = "frequent_refresh"
+        const val KEY_CITIES = "refresh_cities"
+
+        private const val TAG = "WeatherWorker"
+        private const val MAX_CONCURRENT_FETCHES = 2
     }
 }

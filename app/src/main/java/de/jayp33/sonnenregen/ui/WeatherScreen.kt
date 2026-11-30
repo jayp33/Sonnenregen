@@ -94,6 +94,8 @@ fun WeatherScreen() {
     var rainLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var snowLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var clockTimes by remember { mutableStateOf(true) }
+    var frequentRefresh by remember { mutableStateOf(false) }
+    var frequentRefreshActive by remember { mutableStateOf(false) }
     var expandedCities by remember { mutableStateOf<Set<String>>(emptySet()) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var showAddCityDialog by remember { mutableStateOf(false) }
@@ -139,6 +141,7 @@ fun WeatherScreen() {
         enabled = store.isEnabled()
         if (enabled) {
             WeatherScheduler.schedule(context)
+            WeatherScheduler.updateFrequent(context)
             if (notificationGranted) WeatherNotifier.show(context, store.statuses())
         }
         launch { store.citiesFlow.collect { cities = it } }
@@ -151,6 +154,8 @@ fun WeatherScreen() {
         launch { store.rainLeadMinutesFlow.collect { rainLeadMinutes = it } }
         launch { store.snowLeadMinutesFlow.collect { snowLeadMinutes = it } }
         launch { store.clockTimesFlow.collect { clockTimes = it } }
+        launch { store.frequentRefreshFlow.collect { frequentRefresh = it } }
+        launch { store.frequentRefreshActiveFlow.collect { frequentRefreshActive = it } }
     }
 
     LaunchedEffect(Unit) {
@@ -242,6 +247,10 @@ fun WeatherScreen() {
                             onToggleNotificationVisibility = { visible ->
                                 scope.launch {
                                     store.setCityNotificationVisible(city, visible)
+                                    WeatherScheduler.updateFrequent(
+                                        context,
+                                        immediately = visible,
+                                    )
                                     if (enabled) {
                                         WeatherNotifier.show(context, store.statuses())
                                     }
@@ -325,6 +334,7 @@ fun WeatherScreen() {
                                         AlertKey(city, AlertKind.SNOW),
                                     )
                                     expandedCities = expandedCities - city
+                                    WeatherScheduler.updateFrequent(context)
                                     if (enabled) WeatherNotifier.show(context, store.statuses())
                                 }
                             },
@@ -343,6 +353,7 @@ fun WeatherScreen() {
                             store.setEnabled(next)
                             if (next) {
                                 WeatherScheduler.schedule(context)
+                                WeatherScheduler.updateFrequent(context)
                             } else {
                                 WeatherScheduler.cancel(context)
                                 store.clearAlertStates()
@@ -396,6 +407,57 @@ fun WeatherScreen() {
                     }
                     Text(
                         stringResource(R.string.clock_times_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Switch(
+                            checked = frequentRefresh,
+                            onCheckedChange = { next ->
+                                frequentRefresh = next
+                                scope.launch {
+                                    store.setFrequentRefreshEnabled(next)
+                                    WeatherScheduler.updateFrequent(context, immediately = next)
+                                }
+                            },
+                            modifier = Modifier.testTag(WeatherControlTags.FREQUENT_REFRESH),
+                        )
+                        Text(stringResource(R.string.frequent_refresh_setting))
+                    }
+                    Text(
+                        stringResource(R.string.frequent_refresh_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Switch(
+                            checked = frequentRefreshActive,
+                            enabled = frequentRefresh,
+                            onCheckedChange = { next ->
+                                frequentRefreshActive = next
+                                scope.launch {
+                                    store.setFrequentRefreshActiveEnabled(next)
+                                    WeatherScheduler.updateFrequent(context, immediately = next)
+                                }
+                            },
+                            modifier = Modifier.testTag(
+                                WeatherControlTags.FREQUENT_REFRESH_ACTIVE,
+                            ),
+                        )
+                        Text(stringResource(R.string.frequent_refresh_active_setting))
+                    }
+                    Text(
+                        stringResource(R.string.frequent_refresh_active_hint),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -534,6 +596,8 @@ internal object WeatherControlTags {
     const val OPEN_WEBSITE = "open_website_button"
     const val BATTERY_OPTIMIZATIONS = "battery_optimizations_button"
     const val CLOCK_TIMES = "clock_times_switch"
+    const val FREQUENT_REFRESH = "frequent_refresh_switch"
+    const val FREQUENT_REFRESH_ACTIVE = "frequent_refresh_active_switch"
 }
 
 /** Dropdown with the supported lead times; each condition uses its own setting. */
