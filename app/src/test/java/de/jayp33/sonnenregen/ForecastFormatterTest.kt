@@ -362,30 +362,30 @@ class ForecastFormatterTest {
     }
 
     @Test
-    fun clock_times_describe_the_end_of_an_ongoing_condition() {
+    fun clock_times_describe_the_end_of_ongoing_rain() {
         val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
-        val endsTomorrow = changeAt(
-            Condition.SUN,
+        val rainEndsTomorrow = changeAt(
+            Condition.RAIN,
             at = OffsetDateTime.parse("2026-12-01T08:00:00+01:00"),
             currently = true,
             minutes = 720,
         )
 
         assertEquals(
-            "Sun until tomorrow at 08:00, no rain",
+            "Rain until tomorrow at 08:00, no sun",
             ForecastFormatter.compact(
-                sun = endsTomorrow,
-                rain = change(Condition.RAIN),
+                sun = change(Condition.SUN),
+                rain = rainEndsTomorrow,
                 phrases = english,
                 clockTimes = true,
                 now = reference,
             ),
         )
         assertEquals(
-            "Sonne bis morgen um 08:00 Uhr, kein Regen",
+            "Regen bis morgen um 08:00 Uhr, keine Sonne",
             ForecastFormatter.compact(
-                sun = endsTomorrow,
-                rain = change(Condition.RAIN),
+                sun = change(Condition.SUN),
+                rain = rainEndsTomorrow,
                 phrases = german,
                 clockTimes = true,
                 now = reference,
