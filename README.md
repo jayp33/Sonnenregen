@@ -17,12 +17,17 @@ and German, selected by device locale.
 
 **Highlights**
 
-- **Permanent notification** with a compact `Sun in 2 h 10 min, no rain` line.
+- **Permanent notification** with a compact `Sun tomorrow at 08:00, no rain` line.
+  By default, events more than 90 minutes away use a clock time (`today at
+  18:30`, `tomorrow at 08:00`, `the day after tomorrow at 08:00`, or a dated
+  time); inside the 90-minute window the familiar `in 45 min` countdown stays.
+  A **Show clock times instead of durations** switch restores the old duration
+  wording, and both the app details and the notification update immediately.
   Sun is always present. Rain and snow each get their own phrase when forecast in
   the 48-hour window, so a mixed forecast reads
-  `Snow in 42 min, rain in 1 h 42 min, sun in 5 h`; if neither is expected, the
-  plain `no rain` phrase fills the second slot. When snow ends exactly as rain
-  starts, the repeated time is replaced with
+  `Snow in 42 min, rain today at 18:00, sun tomorrow at 08:00`; if neither is
+  expected, the plain `no rain` phrase fills the second slot. When snow ends
+  exactly as rain starts, the repeated time is replaced with
   `Snow for 1 h 19 min, then rain, no sun`. With one city the place name is the notification
   header; with two or more cities a wrapping text block shows `City: summary`
   lines in your chosen city order. The body always wraps, so long city names or
@@ -87,20 +92,28 @@ and German, selected by device locale.
   dialog to exempt Sonnenregen from battery optimization, for devices where
   alerts or the ongoing notification get delayed. It turns into a status line
   once the exemption is active.
-- **Localized**: English/German UI, including `Std.`/`Min.` durations in German.
+- **Localized**: English/German UI, including `Std.`/`Min.` durations in German
+  and `heute`/`morgen`/`übermorgen` clock-time labels.
 
 Example notifications:
 
 ```text
 Berlin
-Sun in 2 h 10 min, no rain
+Sun tomorrow at 08:00, no rain
 ```
 
 ```text
 Sonnenregen
-Berlin: Sun in 2 h 10 min, no rain
-Hamburg: Rain in 30 min, sun in 5 h
-Köln: Snow in 1 h 30 min, sun in 8 h
+Berlin: Sun tomorrow at 08:00, no rain
+Hamburg: Rain in 30 min, sun today at 17:00
+Köln: Snow the day after tomorrow at 06:00, sun tomorrow at 09:00
+```
+
+With the clock-time switch off, the notification keeps the old duration wording:
+
+```text
+Berlin
+Sun in 15 h, no rain
 ```
 
 ### Build and install

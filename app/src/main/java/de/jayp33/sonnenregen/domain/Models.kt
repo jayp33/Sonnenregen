@@ -2,7 +2,10 @@ package de.jayp33.sonnenregen.domain
 
 import kotlinx.serialization.Serializable
 import java.time.Duration
+import java.time.Instant
 import java.time.OffsetDateTime
+import java.time.ZoneId
+import kotlin.math.roundToLong
 
 enum class SlotSource { CURRENT, NOWCAST, HOURLY, INTERPOLATED }
 
@@ -13,9 +16,54 @@ enum class SunEventKind { SUNRISE, SUNSET }
 @Serializable
 data class SunEvent(val kind: SunEventKind, val atMillis: Long)
 
+@Serializable
 enum class Event { STARTS, ENDS }
 
+@Serializable
 enum class Condition { SUN, RAIN, SNOW }
+
+/**
+ * The next known change of one condition, stored with its absolute event time
+ * so the stored forecast can be re-rendered when the time-format setting is
+ * toggled without another fetch.
+ */
+@Serializable
+data class ChangeSnapshot(
+    val condition: Condition,
+    val currently: Boolean,
+    val event: Event? = null,
+    val atEpochMillis: Long? = null,
+)
+
+fun Change.toSnapshot(): ChangeSnapshot = ChangeSnapshot(
+    condition = condition,
+    currently = currently,
+    event = event,
+    atEpochMillis = at?.toInstant()?.toEpochMilli(),
+)
+
+/**
+ * Restore a stored change. [reference] is the forecast's observation time; when
+ * supplied it re-creates the original relative minutes from the absolute event.
+ */
+fun ChangeSnapshot.toChange(
+    zone: ZoneId,
+    reference: OffsetDateTime? = null,
+): Change {
+    val eventAt = atEpochMillis?.let { Instant.ofEpochMilli(it).atZone(zone).toOffsetDateTime() }
+    val minutes = if (eventAt != null && reference != null) {
+        Duration.between(reference, eventAt).seconds.toDouble().div(60).roundToLong()
+    } else {
+        null
+    }
+    return Change(
+        currently = currently,
+        event = event,
+        at = eventAt,
+        minutes = minutes,
+        condition = condition,
+    )
+}
 
 data class Slot(
     val start: OffsetDateTime,

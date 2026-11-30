@@ -16,8 +16,10 @@ import de.jayp33.sonnenregen.notification.AlertKind
 import de.jayp33.sonnenregen.notification.AlertStage
 import de.jayp33.sonnenregen.notification.AlertState
 import de.jayp33.sonnenregen.domain.normalizeCity
+import de.jayp33.sonnenregen.domain.toSnapshot
 import de.jayp33.sonnenregen.text.ForecastFormatter
 import de.jayp33.sonnenregen.text.ForecastPhrases
+import de.jayp33.sonnenregen.text.ForecastText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -173,6 +175,7 @@ class WeatherStore(context: Context) {
         dataStore.data.map { decodeLeadMinutes(it[RAIN_LEAD_MINUTES]) }
     val snowLeadMinutesFlow: Flow<Map<String, Int>> =
         dataStore.data.map { decodeLeadMinutes(it[SNOW_LEAD_MINUTES]) }
+    val clockTimesFlow: Flow<Boolean> = dataStore.data.map(::clockTimesFrom)
 
     /** Cities in the order the user added them. */
     suspend fun cities(): List<String> = dataStore.data.first().let(::citiesFrom)
@@ -321,8 +324,19 @@ class WeatherStore(context: Context) {
         }
     }
 
-    suspend fun statuses(staleCities: Set<String> = emptySet()): List<CityStatus> =
-        buildStatuses(cities(), forecasts(), staleCities, hiddenCities())
+    suspend fun statuses(
+        staleCities: Set<String> = emptySet(),
+        clockTimes: Boolean? = null,
+    ): List<CityStatus> {
+        val useClockTimes = clockTimes ?: isClockTimesEnabled()
+        return buildStatuses(
+            cities = cities(),
+            forecasts = forecasts(),
+            staleCities = staleCities,
+            hiddenCities = hiddenCities(),
+            compactFor = { ForecastText.compact(it, phrases, useClockTimes) },
+        )
+    }
 
     fun format(forecast: Forecast): CityForecast = CityForecast(
         city = forecast.city,
@@ -355,6 +369,13 @@ class WeatherStore(context: Context) {
             ?.toInstant()?.toEpochMilli(),
         snowEventAtMillis = forecast.snow?.at?.takeIf { !forecast.snow.currently }
             ?.toInstant()?.toEpochMilli(),
+        forecastReferenceMillis = forecast.now.toInstant().toEpochMilli(),
+        sunChange = forecast.sun.toSnapshot(),
+        rainChange = forecast.rain.toSnapshot(),
+        snowChange = forecast.snow?.toSnapshot(),
+        rainAgainAtMillis = forecast.rainOutlook.againInMinutes?.let {
+            forecast.now.plusMinutes(it).toInstant().toEpochMilli()
+        },
     )
 
     suspend fun isEnabled(): Boolean = dataStore.data.first()[ENABLED] ?: true
@@ -362,6 +383,16 @@ class WeatherStore(context: Context) {
     suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[ENABLED] = enabled }
     }
+
+    /** Default to clock times; the setting restores the old countdown wording. */
+    suspend fun isClockTimesEnabled(): Boolean =
+        dataStore.data.first().let(::clockTimesFrom)
+
+    suspend fun setClockTimesEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[CLOCK_TIMES] = enabled }
+    }
+
+    private fun clockTimesFrom(prefs: Preferences): Boolean = prefs[CLOCK_TIMES] ?: true
 
     private fun citiesFrom(prefs: Preferences): List<String> {
         val encoded = prefs[CITIES] ?: return listOf(legacyCity(prefs) ?: DEFAULT_CITY)
@@ -415,6 +446,7 @@ class WeatherStore(context: Context) {
         val SNOW_LEAD_MINUTES = stringPreferencesKey("snow_alert_lead_minutes")
         val ALERT_STATES = stringPreferencesKey("alert_states")
         val ENABLED = booleanPreferencesKey("enabled")
+        val CLOCK_TIMES = booleanPreferencesKey("clock_times")
 
         // Original single-city schema, read once for migration.
         val LEGACY_CITY = stringPreferencesKey("city")

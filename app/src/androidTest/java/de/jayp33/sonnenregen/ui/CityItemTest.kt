@@ -14,6 +14,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.jayp33.sonnenregen.R
 import de.jayp33.sonnenregen.data.CityForecast
+import de.jayp33.sonnenregen.domain.ChangeSnapshot
+import de.jayp33.sonnenregen.domain.Condition
+import de.jayp33.sonnenregen.domain.Event
 import de.jayp33.sonnenregen.domain.HourCell
 import de.jayp33.sonnenregen.domain.HourKind
 import org.junit.Assert.assertEquals
@@ -651,6 +654,58 @@ class CityItemTest {
         composeTestRule.onNodeWithText(context.getString(R.string.rain, forecast.rainSummary))
             .assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.snow, ""))
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun expanded_details_use_clock_times_when_the_setting_is_on() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
+        val event = OffsetDateTime.parse("2026-12-01T08:00:00+01:00")
+        val clockSun = context.getString(
+            R.string.sun,
+            context.getString(
+                R.string.summary_sun_starts_clock,
+                context.getString(R.string.clock_tomorrow, "08:00"),
+            ),
+        )
+        val forecast = forecastWith(HourKind.CLOUDY).copy(
+            sunSummary = "Sunshine starts in 12 h.",
+            rainSummary = "No rain expected within the forecast horizon.",
+            timezone = "+01:00",
+            forecastReferenceMillis = reference.toInstant().toEpochMilli(),
+            sunChange = ChangeSnapshot(
+                condition = Condition.SUN,
+                currently = false,
+                event = Event.STARTS,
+                atEpochMillis = event.toInstant().toEpochMilli(),
+            ),
+            rainChange = ChangeSnapshot(
+                condition = Condition.RAIN,
+                currently = false,
+            ),
+        )
+
+        composeTestRule.setContent {
+            MaterialTheme {
+                CityItem(
+                    label = "Berlin",
+                    index = 0,
+                    cityCount = 1,
+                    forecast = forecast,
+                    detailsExpanded = true,
+                    hidden = false,
+                    clockTimes = true,
+                    onToggleExpanded = {},
+                    onToggleNotificationVisibility = {},
+                    onMove = {},
+                    onRemove = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(clockSun).fetchSemanticsNode()
+        composeTestRule.onNodeWithText(context.getString(R.string.sun, "Sunshine starts in 12 h."))
             .assertDoesNotExist()
     }
 

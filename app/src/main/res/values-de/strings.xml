@@ -47,6 +47,8 @@
     <string name="refresh_now">Jetzt aktualisieren</string>
     <string name="disable_notification">Laufende Benachrichtigung deaktivieren</string>
     <string name="enable_notification">Laufende Benachrichtigung aktivieren</string>
+    <string name="clock_times_setting">Uhrzeit statt Dauer anzeigen</string>
+    <string name="clock_times_hint">Ereignisse, die mehr als 90 Minuten entfernt sind, erscheinen als „morgen um 08:00 Uhr“ statt „in 15 Std.“. Innerhalb von 90 Minuten bleibt der Countdown.</string>
     <string name="allow_notifications">Benachrichtigungen erlauben</string>
     <string name="ignore_battery_optimizations">Von Akku-Optimierung ausnehmen</string>
     <string name="battery_optimizations_hint">Damit Alarme und die Dauerbenachrichtigung nicht durch den Doze-Modus verzögert werden.</string>
@@ -104,6 +106,17 @@
     <string name="snow_now">Schnee jetzt</string>
     <string name="no_snow">kein Schnee</string>
 
+    <string name="clock_today">heute um %1$s Uhr</string>
+    <string name="clock_tomorrow">morgen um %1$s Uhr</string>
+    <string name="clock_day_after_tomorrow">übermorgen um %1$s Uhr</string>
+    <string name="clock_date">am %1$s um %2$s Uhr</string>
+    <string name="sun_at">Sonne %1$s</string>
+    <string name="sun_until">Sonne bis %1$s</string>
+    <string name="rain_at">Regen %1$s</string>
+    <string name="rain_until">Regen bis %1$s</string>
+    <string name="snow_at">Schnee %1$s</string>
+    <string name="snow_until">Schnee bis %1$s</string>
+
     <string name="summary_sun_starts">Sonne scheint in %1$s (%2$s).</string>
     <string name="summary_sun_ends">Sonne scheint noch %1$s (%2$s).</string>
     <string name="summary_rain_starts">Regen beginnt in %1$s (%2$s).</string>
@@ -117,4 +130,11 @@
     <string name="summary_snow_ends">Schnee dauert noch %1$s (%2$s).</string>
     <string name="summary_snow_ongoing">Der Schnee endet innerhalb des Vorhersagezeitraums nicht.</string>
     <string name="summary_no_snow">Innerhalb des Vorhersagezeitraums ist kein Schnee zu erwarten.</string>
+
+    <string name="summary_sun_starts_clock">Sonne scheint %1$s.</string>
+    <string name="summary_sun_ends_clock">Sonne scheint noch bis %1$s.</string>
+    <string name="summary_rain_starts_clock">Regen beginnt %1$s.</string>
+    <string name="summary_rain_ends_clock">Regen dauert noch bis %1$s.</string>
+    <string name="summary_snow_starts_clock">Schnee beginnt %1$s.</string>
+    <string name="summary_snow_ends_clock">Schnee dauert noch bis %1$s.</string>
 </resources>

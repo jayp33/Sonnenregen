@@ -238,6 +238,191 @@ class ForecastFormatterTest {
     }
 
     @Test
+    fun clock_times_replace_long_durations() {
+        val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
+        val tomorrowMorning = OffsetDateTime.parse("2026-12-01T08:00:00+01:00")
+        val sunTomorrow = changeAt(
+            Condition.SUN,
+            at = tomorrowMorning,
+            minutes = 720,
+        )
+
+        assertEquals(
+            "Sun tomorrow at 08:00, no rain",
+            ForecastFormatter.compact(
+                sun = sunTomorrow,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Sonne morgen um 08:00 Uhr, kein Regen",
+            ForecastFormatter.compact(
+                sun = sunTomorrow,
+                rain = change(Condition.RAIN),
+                phrases = german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
+    fun clock_times_name_today_and_the_day_after_tomorrow() {
+        val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
+        val laterToday = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-11-30T18:30:00+01:00"),
+            minutes = 630,
+        )
+        val dayAfterTomorrow = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-12-02T08:00:00+01:00"),
+            minutes = 2880,
+        )
+
+        assertEquals(
+            "Sun today at 18:30, no rain",
+            ForecastFormatter.compact(
+                sun = laterToday,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Sun the day after tomorrow at 08:00, no rain",
+            ForecastFormatter.compact(
+                sun = dayAfterTomorrow,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
+    fun clock_times_keep_the_countdown_inside_ninety_minutes() {
+        val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
+        val soon = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-11-30T09:15:00+01:00"),
+            minutes = 75,
+        )
+
+        assertEquals(
+            "Sun in 1 h 15 min, no rain",
+            ForecastFormatter.compact(
+                sun = soon,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
+    fun clock_times_switch_after_the_ninety_minute_boundary() {
+        val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
+        val atBoundary = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-11-30T09:30:00+01:00"),
+            minutes = 90,
+        )
+        val justPast = atBoundary.copy(
+            at = OffsetDateTime.parse("2026-11-30T09:31:00+01:00"),
+            minutes = 91,
+        )
+
+        assertEquals(
+            "Sun in 1 h 30 min, no rain",
+            ForecastFormatter.compact(
+                sun = atBoundary,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Sun today at 09:31, no rain",
+            ForecastFormatter.compact(
+                sun = justPast,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
+    fun clock_times_describe_the_end_of_an_ongoing_condition() {
+        val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
+        val endsTomorrow = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-12-01T08:00:00+01:00"),
+            currently = true,
+            minutes = 720,
+        )
+
+        assertEquals(
+            "Sun until tomorrow at 08:00, no rain",
+            ForecastFormatter.compact(
+                sun = endsTomorrow,
+                rain = change(Condition.RAIN),
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Sonne bis morgen um 08:00 Uhr, kein Regen",
+            ForecastFormatter.compact(
+                sun = endsTomorrow,
+                rain = change(Condition.RAIN),
+                phrases = german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
+    fun verbose_clock_summaries_name_the_day_and_time() {
+        val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
+        val tomorrowMorning = changeAt(
+            Condition.SUN,
+            at = OffsetDateTime.parse("2026-12-01T08:00:00+01:00"),
+            minutes = 720,
+        )
+
+        assertEquals(
+            "Sunshine starts tomorrow at 08:00.",
+            ForecastFormatter.verbose(
+                tomorrowMorning,
+                english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Sonne scheint morgen um 08:00 Uhr.",
+            ForecastFormatter.verbose(
+                tomorrowMorning,
+                german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
     fun verbose_summaries_are_localized() {
         val page = TestData.page()
         val forecast = ForecastAnalyzer.analyze("berlin", page, page)
@@ -356,69 +541,6 @@ class ForecastFormatterTest {
         condition = condition,
     )
 
-    private val english = ForecastPhrases(
-        lowerCaseTrailing = true,
-        pair = "%1\$s, %2\$s",
-        triple = "%1\$s, %2\$s, %3\$s",
-        durationHoursMinutes = "%1\$d h %2\$d min",
-        durationHours = "%1\$d h",
-        durationMinutes = "%1\$d min",
-        sunIn = "Sun in %1\$s",
-        sunFor = "Sun for %1\$s",
-        sunNow = "Sun now",
-        rainIn = "Rain in %1\$s",
-        rainFor = "Rain for %1\$s",
-        rainNow = "Rain now",
-        rainAgain = "%1\$s (again in %2\$s)",
-        thenRain = "then rain",
-        thenSnow = "then snow",
-        noSun = "no sun",
-        noRain = "no rain",
-        snowIn = "Snow in %1\$s",
-        snowFor = "Snow for %1\$s",
-        snowNow = "Snow now",
-        noSnow = "no snow",
-        summarySunStarts = "Sunshine starts in %1\$s (%2\$s).",
-        summarySunEnds = "Sunshine ends in %1\$s (%2\$s).",
-        summaryRainStarts = "Rain starts in %1\$s (%2\$s).",
-        summaryRainEnds = "Rain ends in %1\$s (%2\$s).",
-        summaryRainAgain = "%1\$s Then again in %2\$s.",
-        summarySunOngoing = "Sunshine is not expected to end within the forecast horizon.",
-        summaryRainOngoing = "Rain is not expected to end within the forecast horizon.",
-        summaryNoSun = "No sunshine expected within the forecast horizon.",
-        summaryNoRain = "No rain expected within the forecast horizon.",
-        summarySnowStarts = "Snow starts in %1\$s (%2\$s).",
-        summarySnowEnds = "Snow ends in %1\$s (%2\$s).",
-        summarySnowOngoing = "Snow is not expected to end within the forecast horizon.",
-        summaryNoSnow = "No snow expected within the forecast horizon.",
-    )
-
-    private val german = english.copy(
-        lowerCaseTrailing = false,
-        durationHoursMinutes = "%1\$d Std. %2\$d Min.",
-        durationHours = "%1\$d Std.",
-        durationMinutes = "%1\$d Min.",
-        sunIn = "Sonne in %1\$s",
-        sunFor = "Sonne noch %1\$s",
-        sunNow = "Sonne jetzt",
-        rainIn = "Regen in %1\$s",
-        rainFor = "Regen noch %1\$s",
-        rainNow = "Regen jetzt",
-        rainAgain = "%1\$s (wieder in %2\$s)",
-        thenRain = "dann Regen",
-        thenSnow = "dann Schnee",
-        noSun = "keine Sonne",
-        noRain = "kein Regen",
-        summarySunStarts = "Sonne scheint in %1\$s (%2\$s).",
-        summaryNoRain = "Innerhalb des Vorhersagezeitraums ist kein Regen zu erwarten.",
-        summaryRainAgain = "%1\$s Danach wieder Regen in %2\$s.",
-        snowIn = "Schnee in %1\$s",
-        snowFor = "Schnee noch %1\$s",
-        snowNow = "Schnee jetzt",
-        noSnow = "kein Schnee",
-        summarySnowStarts = "Schnee beginnt in %1\$s (%2\$s).",
-        summarySnowEnds = "Schnee dauert noch %1\$s (%2\$s).",
-        summarySnowOngoing = "Der Schnee endet innerhalb des Vorhersagezeitraums nicht.",
-        summaryNoSnow = "Innerhalb des Vorhersagezeitraums ist kein Schnee zu erwarten.",
-    )
+    private val english = TestPhrases.english
+    private val german = TestPhrases.german
 }

@@ -17,13 +17,14 @@ fun buildStatuses(
     forecasts: Map<String, CityForecast>,
     staleCities: Set<String> = emptySet(),
     hiddenCities: Set<String> = emptySet(),
+    compactFor: (CityForecast) -> String = { it.compactSummary },
 ): List<CityStatus> = cities.filterNot { it in hiddenCities }.mapNotNull { city ->
     val forecast = forecasts[city]
     when {
         forecast != null -> CityStatus(
             city = city,
             displayName = displayNameFor(city, forecast.displayName),
-            compactSummary = forecast.compactSummary,
+            compactSummary = compactFor(forecast),
             fetchedAtMillis = forecast.fetchedAtMillis,
             stale = city in staleCities,
         )

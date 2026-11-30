@@ -3,6 +3,31 @@ package de.jayp33.sonnenregen.text
 import android.content.Context
 import de.jayp33.sonnenregen.R
 
+/**
+ * Phrases for the optional clock-time style ("tomorrow at 08:00") used for
+ * events outside the 90-minute countdown window.
+ */
+data class ClockPhrases(
+    val today: String = "",
+    val tomorrow: String = "",
+    val dayAfterTomorrow: String = "",
+    val date: String = "",
+    val sunAt: String = "",
+    val sunUntil: String = "",
+    val rainAt: String = "",
+    val rainUntil: String = "",
+    val snowAt: String = "",
+    val snowUntil: String = "",
+    val summarySunStarts: String = "",
+    val summarySunEnds: String = "",
+    val summaryRainStarts: String = "",
+    val summaryRainEnds: String = "",
+    val summarySnowStarts: String = "",
+    val summarySnowEnds: String = "",
+) {
+    val configured: Boolean get() = tomorrow.isNotEmpty() && date.isNotEmpty()
+}
+
 data class ForecastPhrases(
     /** Whether every phrase after the first is lowercased (English style). */
     val lowerCaseTrailing: Boolean,
@@ -40,6 +65,7 @@ data class ForecastPhrases(
     val summarySnowEnds: String,
     val summarySnowOngoing: String,
     val summaryNoSnow: String,
+    val clock: ClockPhrases = ClockPhrases(),
 ) {
     companion object {
         fun from(context: Context) = ForecastPhrases(
@@ -77,6 +103,24 @@ data class ForecastPhrases(
             summarySnowEnds = context.getString(R.string.summary_snow_ends),
             summarySnowOngoing = context.getString(R.string.summary_snow_ongoing),
             summaryNoSnow = context.getString(R.string.summary_no_snow),
+            clock = ClockPhrases(
+                today = context.getString(R.string.clock_today),
+                tomorrow = context.getString(R.string.clock_tomorrow),
+                dayAfterTomorrow = context.getString(R.string.clock_day_after_tomorrow),
+                date = context.getString(R.string.clock_date),
+                sunAt = context.getString(R.string.sun_at),
+                sunUntil = context.getString(R.string.sun_until),
+                rainAt = context.getString(R.string.rain_at),
+                rainUntil = context.getString(R.string.rain_until),
+                snowAt = context.getString(R.string.snow_at),
+                snowUntil = context.getString(R.string.snow_until),
+                summarySunStarts = context.getString(R.string.summary_sun_starts_clock),
+                summarySunEnds = context.getString(R.string.summary_sun_ends_clock),
+                summaryRainStarts = context.getString(R.string.summary_rain_starts_clock),
+                summaryRainEnds = context.getString(R.string.summary_rain_ends_clock),
+                summarySnowStarts = context.getString(R.string.summary_snow_starts_clock),
+                summarySnowEnds = context.getString(R.string.summary_snow_ends_clock),
+            ),
         )
     }
 }

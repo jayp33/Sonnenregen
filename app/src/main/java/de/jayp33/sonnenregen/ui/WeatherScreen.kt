@@ -70,6 +70,8 @@ import de.jayp33.sonnenregen.notification.AlertKind
 import de.jayp33.sonnenregen.notification.BatteryOptimizations
 import de.jayp33.sonnenregen.notification.WeatherNotifier
 import de.jayp33.sonnenregen.text.AgeUnit
+import de.jayp33.sonnenregen.text.ForecastPhrases
+import de.jayp33.sonnenregen.text.ForecastText
 import de.jayp33.sonnenregen.text.relativeAge
 import de.jayp33.sonnenregen.work.WeatherScheduler
 import kotlinx.coroutines.delay
@@ -91,6 +93,7 @@ fun WeatherScreen() {
     var sunLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var rainLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var snowLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var clockTimes by remember { mutableStateOf(true) }
     var expandedCities by remember { mutableStateOf<Set<String>>(emptySet()) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var showAddCityDialog by remember { mutableStateOf(false) }
@@ -147,6 +150,7 @@ fun WeatherScreen() {
         launch { store.sunLeadMinutesFlow.collect { sunLeadMinutes = it } }
         launch { store.rainLeadMinutesFlow.collect { rainLeadMinutes = it } }
         launch { store.snowLeadMinutesFlow.collect { snowLeadMinutes = it } }
+        launch { store.clockTimesFlow.collect { clockTimes = it } }
     }
 
     LaunchedEffect(Unit) {
@@ -225,6 +229,7 @@ fun WeatherScreen() {
                             sunLeadMinutes = sunLeadMinutes[city] ?: 0,
                             rainLeadMinutes = rainLeadMinutes[city] ?: 0,
                             snowLeadMinutes = snowLeadMinutes[city] ?: 0,
+                            clockTimes = clockTimes,
                             nowMillis = nowMillis,
                             onOpenWebsite = { uriHandler.openUri(cityWebsiteUrl(city)) },
                             onToggleExpanded = {
@@ -369,6 +374,32 @@ fun WeatherScreen() {
                     )
                 }
 
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Switch(
+                            checked = clockTimes,
+                            onCheckedChange = { next ->
+                                clockTimes = next
+                                scope.launch {
+                                    store.setClockTimesEnabled(next)
+                                    if (enabled) {
+                                        WeatherNotifier.show(context, store.statuses())
+                                    }
+                                }
+                            },
+                            modifier = Modifier.testTag(WeatherControlTags.CLOCK_TIMES),
+                        )
+                        Text(stringResource(R.string.clock_times_setting))
+                    }
+                    Text(
+                        stringResource(R.string.clock_times_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !notificationGranted
                 ) {
@@ -502,6 +533,7 @@ internal object WeatherControlTags {
     const val SNOW_LEAD = "snow_lead_selector"
     const val OPEN_WEBSITE = "open_website_button"
     const val BATTERY_OPTIMIZATIONS = "battery_optimizations_button"
+    const val CLOCK_TIMES = "clock_times_switch"
 }
 
 /** Dropdown with the supported lead times; each condition uses its own setting. */
@@ -543,6 +575,7 @@ internal fun CityItem(
     sunLeadMinutes: Int = 0,
     rainLeadMinutes: Int = 0,
     snowLeadMinutes: Int = 0,
+    clockTimes: Boolean = false,
     nowMillis: Long = 0L,
     onToggleExpanded: () -> Unit,
     onToggleNotificationVisibility: (Boolean) -> Unit,
@@ -556,6 +589,8 @@ internal fun CityItem(
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val phrases = remember(context) { ForecastPhrases.from(context) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The city line and colour grid are one tappable summary;
         // no separate show/hide button is needed.
@@ -610,11 +645,21 @@ internal fun CityItem(
         if (detailsExpanded) {
             if (forecast != null) {
                 UpdatedText(forecast.fetchedAtMillis, nowMillis)
-                Text(stringResource(R.string.sun, forecast.sunSummary))
-                Text(stringResource(R.string.rain, forecast.rainSummary))
-                if (forecast.snowSummary.isNotEmpty()) {
-                    Text(stringResource(R.string.snow, forecast.snowSummary))
-                }
+                Text(
+                    stringResource(
+                        R.string.sun,
+                        ForecastText.sunSummary(forecast, phrases, clockTimes),
+                    ),
+                )
+                Text(
+                    stringResource(
+                        R.string.rain,
+                        ForecastText.rainSummary(forecast, phrases, clockTimes),
+                    ),
+                )
+                ForecastText.snowSummary(forecast, phrases, clockTimes)
+                    .takeIf { it.isNotEmpty() }
+                    ?.let { Text(stringResource(R.string.snow, it)) }
                 val sunrise = forecast.sunriseLabel?.let {
                     stringResource(R.string.sunrise, it)
                 }

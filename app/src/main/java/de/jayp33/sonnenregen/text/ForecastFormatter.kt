@@ -1,23 +1,44 @@
 package de.jayp33.sonnenregen.text
 
+import de.jayp33.sonnenregen.domain.CLOCK_TIME
 import de.jayp33.sonnenregen.domain.Change
 import de.jayp33.sonnenregen.domain.Condition
 import de.jayp33.sonnenregen.domain.Event
 import de.jayp33.sonnenregen.domain.Forecast
+import java.time.Duration
+import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 object ForecastFormatter {
     private val SUMMARY_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm xx")
+    private val SUMMARY_DATE: DateTimeFormatter =
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+
+    /**
+     * Events this close keep the familiar countdown ("in 45 min"). Anything
+     * farther away is rendered as a clock time when that style is enabled.
+     */
+    private const val CLOCK_THRESHOLD_MINUTES = 90L
 
     /**
      * One compact line for the notification. Sun is always present. Rain and snow
      * each get a slot when they are forecast in the horizon, so both can appear
      * together. When neither is forecast, the plain "no rain" phrase is used so
      * the line never loses the sun information. Ties go sun > rain > snow.
+     *
+     * With [clockTimes], events beyond the 90-minute window use "tomorrow at
+     * 08:00" instead of a duration.
      */
-    fun compact(forecast: Forecast, phrases: ForecastPhrases): String {
+    fun compact(
+        forecast: Forecast,
+        phrases: ForecastPhrases,
+        clockTimes: Boolean = false,
+    ): String {
         val rain = forecast.rain
         val hasRain = rain.currently || rain.minutes != null
         // Snow is optional: forecasts stored before snow support have none.
@@ -35,7 +56,14 @@ object ForecastFormatter {
             if (snow != null) add(snow)
             if (!hasRain && snow == null) add(rain) // renders as "no rain"
         }
-        return compact(changes, phrases, forecast.rainOutlook.againInMinutes, handoffTo)
+        return compact(
+            changes = changes,
+            phrases = phrases,
+            rainAgainInMinutes = forecast.rainOutlook.againInMinutes,
+            handoffTo = handoffTo,
+            clockTimes = clockTimes,
+            now = forecast.now,
+        )
     }
 
     /** Two-condition form for callers without a whole forecast. */
@@ -44,15 +72,32 @@ object ForecastFormatter {
         rain: Change,
         phrases: ForecastPhrases,
         rainAgainInMinutes: Long? = null,
-    ): String = compact(listOf(sun, rain), phrases, rainAgainInMinutes)
+        clockTimes: Boolean = false,
+        now: OffsetDateTime? = null,
+    ): String = compact(
+        changes = listOf(sun, rain),
+        phrases = phrases,
+        rainAgainInMinutes = rainAgainInMinutes,
+        clockTimes = clockTimes,
+        now = now,
+    )
 
-    private fun compact(
+    /**
+     * Compact line from an explicit change list. Stored forecasts use this after
+     * restoring their condition changes, so the setting can be applied without
+     * another fetch.
+     */
+    fun compact(
         changes: List<Change>,
         phrases: ForecastPhrases,
-        rainAgainInMinutes: Long?,
+        rainAgainInMinutes: Long? = null,
         handoffTo: Condition? = null,
+        clockTimes: Boolean = false,
+        now: OffsetDateTime? = null,
     ): String {
-        val ordered = changes.sortedWith(
+        val reference = now ?: referenceOf(changes)
+        val rendered = changes.map { withMinutes(it, reference) }
+        val ordered = rendered.sortedWith(
             compareBy<Change> { orderKey(it) }.thenBy { tieBreak(it.condition) },
         )
         val texts = ordered.mapIndexed { index, change ->
@@ -63,6 +108,8 @@ object ForecastFormatter {
                     change,
                     phrases,
                     rainAgainInMinutes.takeIf { change.condition == Condition.RAIN },
+                    clockTimes,
+                    reference,
                 )
             }
             if (index > 0 && phrases.lowerCaseTrailing) {
@@ -76,27 +123,64 @@ object ForecastFormatter {
     }
 
     /** Verbose single-condition text for the app UI. */
-    fun verbose(change: Change, phrases: ForecastPhrases): String {
-        val minutes = change.minutes ?: return when (change.condition) {
-            Condition.SUN -> if (change.currently) phrases.summarySunOngoing else phrases.summaryNoSun
-            Condition.RAIN -> if (change.currently) phrases.summaryRainOngoing else phrases.summaryNoRain
-            Condition.SNOW -> if (change.currently) phrases.summarySnowOngoing else phrases.summaryNoSnow
+    fun verbose(
+        change: Change,
+        phrases: ForecastPhrases,
+        clockTimes: Boolean = false,
+        now: OffsetDateTime? = null,
+    ): String {
+        val reference = now ?: referenceOf(listOf(change))
+        val current = withMinutes(change, reference)
+        val minutes = current.minutes ?: return when (current.condition) {
+            Condition.SUN -> if (current.currently) phrases.summarySunOngoing else phrases.summaryNoSun
+            Condition.RAIN -> if (current.currently) phrases.summaryRainOngoing else phrases.summaryNoRain
+            Condition.SNOW -> if (current.currently) phrases.summarySnowOngoing else phrases.summaryNoSnow
+        }
+
+        if (useClock(current, clockTimes, reference, phrases)) {
+            val label = clockLabel(current.at!!, reference!!, phrases)
+            return when (current.condition) {
+                Condition.SUN -> format(
+                    if (current.currently) {
+                        phrases.clock.summarySunEnds
+                    } else {
+                        phrases.clock.summarySunStarts
+                    },
+                    label,
+                )
+                Condition.RAIN -> format(
+                    if (current.currently) {
+                        phrases.clock.summaryRainEnds
+                    } else {
+                        phrases.clock.summaryRainStarts
+                    },
+                    label,
+                )
+                Condition.SNOW -> format(
+                    if (current.currently) {
+                        phrases.clock.summarySnowEnds
+                    } else {
+                        phrases.clock.summarySnowStarts
+                    },
+                    label,
+                )
+            }
         }
 
         val duration = duration(minutes, phrases)
-        val at = change.at?.format(SUMMARY_TIME).orEmpty()
-        return when (change.condition) {
-            Condition.SUN -> if (change.currently) {
+        val at = current.at?.format(SUMMARY_TIME).orEmpty()
+        return when (current.condition) {
+            Condition.SUN -> if (current.currently) {
                 format(phrases.summarySunEnds, duration, at)
             } else {
                 format(phrases.summarySunStarts, duration, at)
             }
-            Condition.RAIN -> if (change.currently) {
+            Condition.RAIN -> if (current.currently) {
                 format(phrases.summaryRainEnds, duration, at)
             } else {
                 format(phrases.summaryRainStarts, duration, at)
             }
-            Condition.SNOW -> if (change.currently) {
+            Condition.SNOW -> if (current.currently) {
                 format(phrases.summarySnowEnds, duration, at)
             } else {
                 format(phrases.summarySnowStarts, duration, at)
@@ -105,10 +189,39 @@ object ForecastFormatter {
     }
 
     /** Verbose rain text, including a later shower inside the nowcast window. */
-    fun verboseRain(forecast: Forecast, phrases: ForecastPhrases): String {
-        val base = verbose(forecast.rain, phrases)
-        val again = forecast.rainOutlook.againInMinutes ?: return base
-        if (forecast.rain.minutes == null || again <= 0) return base
+    fun verboseRain(
+        forecast: Forecast,
+        phrases: ForecastPhrases,
+        clockTimes: Boolean = false,
+    ): String {
+        val again = forecast.rainOutlook.againInMinutes ?: return verbose(
+            forecast.rain,
+            phrases,
+            clockTimes,
+            forecast.now,
+        )
+        return verboseRain(
+            change = forecast.rain,
+            phrases = phrases,
+            againInMinutes = again,
+            clockTimes = clockTimes,
+            now = forecast.now,
+        )
+    }
+
+    /** Verbose rain text from an explicit change and its later shower. */
+    fun verboseRain(
+        change: Change,
+        phrases: ForecastPhrases,
+        againInMinutes: Long? = null,
+        clockTimes: Boolean = false,
+        now: OffsetDateTime? = null,
+    ): String {
+        val reference = now ?: referenceOf(listOf(change))
+        val base = verbose(change, phrases, clockTimes, reference)
+        val again = againInMinutes ?: return base
+        val current = withMinutes(change, reference)
+        if (current.minutes == null || again <= 0) return base
         return format(phrases.summaryRainAgain, base, duration(again, phrases))
     }
 
@@ -129,6 +242,8 @@ object ForecastFormatter {
         change: Change,
         phrases: ForecastPhrases,
         againInMinutes: Long? = null,
+        clockTimes: Boolean = false,
+        reference: OffsetDateTime? = null,
     ): String {
         val minutes = change.minutes
         val text = if (minutes == null) {
@@ -136,6 +251,22 @@ object ForecastFormatter {
                 Condition.SUN -> if (change.currently) phrases.sunNow else phrases.noSun
                 Condition.RAIN -> if (change.currently) phrases.rainNow else phrases.noRain
                 Condition.SNOW -> if (change.currently) phrases.snowNow else phrases.noSnow
+            }
+        } else if (useClock(change, clockTimes, reference, phrases)) {
+            val label = clockLabel(change.at!!, reference!!, phrases)
+            when (change.condition) {
+                Condition.SUN -> format(
+                    if (change.currently) phrases.clock.sunUntil else phrases.clock.sunAt,
+                    label,
+                )
+                Condition.RAIN -> format(
+                    if (change.currently) phrases.clock.rainUntil else phrases.clock.rainAt,
+                    label,
+                )
+                Condition.SNOW -> format(
+                    if (change.currently) phrases.clock.snowUntil else phrases.clock.snowAt,
+                    label,
+                )
             }
         } else {
             val duration = duration(minutes, phrases)
@@ -164,6 +295,55 @@ object ForecastFormatter {
         }
         return format(phrases.rainAgain, text, duration(againInMinutes, phrases))
     }
+
+    private fun useClock(
+        change: Change,
+        clockTimes: Boolean,
+        reference: OffsetDateTime?,
+        phrases: ForecastPhrases,
+    ): Boolean = clockTimes &&
+        phrases.clock.configured &&
+        reference != null &&
+        change.at != null &&
+        change.minutes != null &&
+        change.minutes > CLOCK_THRESHOLD_MINUTES
+
+    /** "heute um 18:30 Uhr", "tomorrow at 08:00", ... in the city's own offset. */
+    private fun clockLabel(
+        at: OffsetDateTime,
+        reference: OffsetDateTime,
+        phrases: ForecastPhrases,
+    ): String {
+        val clock = phrases.clock
+        val days = ChronoUnit.DAYS.between(reference.toLocalDate(), at.toLocalDate())
+        val time = at.toLocalTime().format(CLOCK_TIME)
+        return when {
+            days <= 0L -> format(clock.today, time)
+            days == 1L -> format(clock.tomorrow, time)
+            days == 2L -> format(clock.dayAfterTomorrow, time)
+            else -> format(
+                clock.date,
+                at.toLocalDate().format(SUMMARY_DATE),
+                time,
+            )
+        }
+    }
+
+    /** Recompute a missing countdown from the absolute event and forecast reference. */
+    private fun withMinutes(change: Change, reference: OffsetDateTime?): Change {
+        if (change.minutes != null) return change
+        val at = change.at ?: return change
+        if (reference == null) return change
+        return change.copy(minutes = minutesBetween(reference, at))
+    }
+
+    private fun referenceOf(changes: List<Change>): OffsetDateTime? =
+        changes.firstNotNullOfOrNull { change ->
+            change.at?.let { at -> change.minutes?.let { at.minusMinutes(it) } }
+        }
+
+    private fun minutesBetween(from: OffsetDateTime, to: OffsetDateTime): Long =
+        Duration.between(from, to).seconds.toDouble().div(60).roundToLong()
 
     /** True when [ending]'s end time is exactly [starting]'s onset. */
     private fun followsDirectly(ending: Change, starting: Change): Boolean {
