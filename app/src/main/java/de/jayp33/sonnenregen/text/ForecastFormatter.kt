@@ -342,6 +342,21 @@ object ForecastFormatter {
     private fun minutesBetween(from: OffsetDateTime, to: OffsetDateTime): Long =
         Duration.between(from, to).seconds.toDouble().div(60).roundToLong()
 
+    /** True when [compact] would show at least one absolute clock time. */
+    internal fun usesClockTimes(
+        changes: List<Change>,
+        phrases: ForecastPhrases,
+        clockTimes: Boolean,
+        reference: OffsetDateTime?,
+        handoffTo: Condition? = null,
+    ): Boolean {
+        if (!clockTimes || !phrases.clock.configured || reference == null) return false
+        return changes.any { change ->
+            change.condition != handoffTo &&
+                useClock(withMinutes(change, reference), clockTimes, reference, phrases)
+        }
+    }
+
     /**
      * The condition that starts exactly when another one ends, if any. Used by
      * both the live and the stored-forecast renderers so they agree.

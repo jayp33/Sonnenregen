@@ -19,17 +19,22 @@ fun buildStatuses(
     forecasts: Map<String, CityForecast>,
     staleCities: Set<String> = emptySet(),
     hiddenCities: Set<String> = emptySet(),
+    showTimezoneFor: (CityForecast) -> Boolean = { true },
     compactFor: (CityForecast) -> String = { it.compactSummary },
 ): List<CityStatus> = cities.filterNot { it in hiddenCities }.mapNotNull { city ->
     val forecast = forecasts[city]
     when {
         forecast != null -> CityStatus(
             city = city,
-            displayName = displayNameWithTimezone(
-                displayNameFor(city, forecast.displayName),
-                forecast.timezone,
-                Instant.ofEpochMilli(forecast.referenceMillis),
-            ),
+            displayName = if (showTimezoneFor(forecast)) {
+                displayNameWithTimezone(
+                    displayNameFor(city, forecast.displayName),
+                    forecast.timezone,
+                    Instant.ofEpochMilli(forecast.referenceMillis),
+                )
+            } else {
+                displayNameFor(city, forecast.displayName)
+            },
             compactSummary = compactFor(forecast),
             fetchedAtMillis = forecast.fetchedAtMillis,
             stale = city in staleCities,

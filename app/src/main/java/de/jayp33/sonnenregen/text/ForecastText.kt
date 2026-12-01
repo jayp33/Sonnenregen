@@ -1,7 +1,9 @@
 package de.jayp33.sonnenregen.text
 
 import de.jayp33.sonnenregen.data.CityForecast
+import de.jayp33.sonnenregen.domain.Change
 import de.jayp33.sonnenregen.domain.ChangeSnapshot
+import de.jayp33.sonnenregen.domain.Condition
 import de.jayp33.sonnenregen.domain.toChange
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -20,29 +22,34 @@ object ForecastText {
         clockTimes: Boolean,
     ): String {
         if (!clockTimes) return forecast.compactSummary
-        val sun = forecast.sunChange ?: return forecast.compactSummary
-        val rain = forecast.rainChange ?: return forecast.compactSummary
-        val snow = forecast.snowChange
-        val zone = zone(forecast)
-        val reference = reference(forecast, zone)
-        val hasRain = rain.currently || rain.event != null
-        val hasSnow = snow != null && (snow.currently || snow.event != null)
-
-        val known = buildList {
-            add(sun.toChange(zone, reference))
-            if (hasRain) add(rain.toChange(zone, reference))
-            if (snow != null && hasSnow) add(snow.toChange(zone, reference))
-        }
-        val handoff = ForecastFormatter.handoffTo(known)
-        // A forecast without rain/snow still needs the plain "no rain" slot.
-        val changes = if (!hasRain && !hasSnow) known + rain.toChange(zone, reference) else known
+        val prepared = prepare(forecast) ?: return forecast.compactSummary
         return ForecastFormatter.compact(
-            changes = changes,
+            changes = prepared.changes,
             phrases = phrases,
-            rainAgainInMinutes = againInMinutes(forecast, reference, zone),
-            handoffTo = handoff,
+            rainAgainInMinutes = prepared.againInMinutes,
+            handoffTo = prepared.handoff,
             clockTimes = true,
-            now = reference,
+            now = prepared.reference,
+        )
+    }
+
+    /**
+     * True when the compact line contains at least one absolute clock time.
+     * A pure countdown line does not need the city's timezone difference.
+     */
+    fun usesClockTimes(
+        forecast: CityForecast,
+        phrases: ForecastPhrases,
+        clockTimes: Boolean,
+    ): Boolean {
+        if (!clockTimes) return false
+        val prepared = prepare(forecast) ?: return false
+        return ForecastFormatter.usesClockTimes(
+            changes = prepared.changes,
+            phrases = phrases,
+            clockTimes = true,
+            reference = prepared.reference,
+            handoffTo = prepared.handoff,
         )
     }
 
@@ -96,6 +103,39 @@ object ForecastText {
             phrases,
             clockTimes = true,
             now = reference,
+        )
+    }
+
+    private data class Prepared(
+        val reference: OffsetDateTime,
+        val changes: List<Change>,
+        val handoff: Condition?,
+        val againInMinutes: Long?,
+    )
+
+    /** Rebuild the exact change list used by [compact], without rendering it. */
+    private fun prepare(forecast: CityForecast): Prepared? {
+        val sun = forecast.sunChange ?: return null
+        val rain = forecast.rainChange ?: return null
+        val snow = forecast.snowChange
+        val zone = zone(forecast)
+        val reference = reference(forecast, zone)
+        val hasRain = rain.currently || rain.event != null
+        val hasSnow = snow != null && (snow.currently || snow.event != null)
+
+        val known = buildList {
+            add(sun.toChange(zone, reference))
+            if (hasRain) add(rain.toChange(zone, reference))
+            if (snow != null && hasSnow) add(snow.toChange(zone, reference))
+        }
+        val handoff = ForecastFormatter.handoffTo(known)
+        // A forecast without rain/snow still needs the plain "no rain" slot.
+        val changes = if (!hasRain && !hasSnow) known + rain.toChange(zone, reference) else known
+        return Prepared(
+            reference = reference,
+            changes = changes,
+            handoff = handoff,
+            againInMinutes = againInMinutes(forecast, reference, zone),
         )
     }
 

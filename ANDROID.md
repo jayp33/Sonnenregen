@@ -341,7 +341,9 @@ manual refreshes.
   `displayNameWithTimezone()` appends the hour difference from the device's zone
   (`London (-1)`, `Singapore (+7)`); equal zones get no suffix. The difference is
   computed from the forecast's zone at the stored reference instant, so a device
-  in DST sees `Singapore (+6)` in summer. The app's city list uses the same label.
+  in DST sees `Singapore (+6)` in summer. `ForecastText.usesClockTimes()` drops
+  the suffix when the compact line is a pure countdown (`London: Regen noch
+  20 Min.`); the app's city list always keeps it.
   Hidden cities stay in the app but are filtered out by `buildStatuses()`,
   including the timestamp rule.
   With no visible cities, the body is

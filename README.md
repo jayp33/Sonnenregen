@@ -37,7 +37,8 @@ and German, selected by device locale.
   summaries don't hide the forecast on narrow screens. A city in another time
   zone gets its current hour difference appended in the app and notifications,
   e.g. `London (-1)` or `Singapore (+7)` when the device is in Berlin; no suffix
-  appears when the zones match. Per-city **Show in notification** switches keep
+  appears when the zones match or the notification line is a pure countdown
+  (`London: Regen noch 20 Min.`). Per-city **Show in notification** switches keep
   the app overview broad while the notification stays concise. If rain resumes
   inside the 90-minute window, the rain phrase
   gains `(again in 45 min)`. Tapping the notification opens the app directly;

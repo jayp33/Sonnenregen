@@ -13,6 +13,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.util.TimeZone
 
 class CityStateTest {
     @Test
@@ -128,6 +129,31 @@ class CityStateTest {
         )
 
         assertEquals("Frankfurt (Oder)", statuses.single().displayName)
+    }
+
+    @Test
+    fun status_labels_can_drop_the_timezone_for_countdown_lines() {
+        val london = forecast("london", fetchedAtMillis = 20L)
+            .copy(displayName = "London", timezone = "+00:00")
+
+        val previous = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Berlin"))
+        try {
+            val withOffset = buildStatuses(
+                cities = listOf("london"),
+                forecasts = mapOf("london" to london),
+            )
+            val countdown = buildStatuses(
+                cities = listOf("london"),
+                forecasts = mapOf("london" to london),
+                showTimezoneFor = { false },
+            )
+
+            assertEquals("London (-1)", withOffset.single().displayName)
+            assertEquals("London", countdown.single().displayName)
+        } finally {
+            TimeZone.setDefault(previous)
+        }
     }
 
     @Test

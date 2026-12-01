@@ -70,6 +70,37 @@ class ForecastTextTest {
     }
 
     @Test
+    fun clock_suffix_is_only_reported_when_the_line_has_a_clock_time() {
+        val far = storedForecast()
+        assertEquals(false, ForecastText.usesClockTimes(far, english, false))
+        assertEquals(true, ForecastText.usesClockTimes(far, english, true))
+
+        val near = far.copy(
+            compactSummary = "Rain in 20 min, sun in 45 min",
+            sunChange = ChangeSnapshot(
+                condition = Condition.SUN,
+                currently = false,
+                event = Event.STARTS,
+                atEpochMillis = reference.plusMinutes(45).toInstant().toEpochMilli(),
+            ),
+            rainChange = ChangeSnapshot(
+                condition = Condition.RAIN,
+                currently = false,
+                event = Event.STARTS,
+                atEpochMillis = reference.plusMinutes(20).toInstant().toEpochMilli(),
+            ),
+        )
+        assertEquals("Rain in 20 min, sun in 45 min", ForecastText.compact(near, english, true))
+        assertEquals(false, ForecastText.usesClockTimes(near, english, true))
+
+        val mixed = near.copy(
+            sunChange = far.sunChange,
+            compactSummary = "Rain in 20 min, sun tomorrow at 08:00",
+        )
+        assertEquals(true, ForecastText.usesClockTimes(mixed, english, true))
+    }
+
+    @Test
     fun forecasts_without_snapshots_keep_their_stored_text() {
         val old = storedForecast().copy(sunChange = null, rainChange = null)
 

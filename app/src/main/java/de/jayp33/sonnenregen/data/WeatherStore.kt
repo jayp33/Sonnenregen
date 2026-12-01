@@ -335,6 +335,7 @@ class WeatherStore(context: Context) {
             forecasts = forecasts(),
             staleCities = staleCities,
             hiddenCities = hiddenCities(),
+            showTimezoneFor = { ForecastText.usesClockTimes(it, phrases, useClockTimes) },
             compactFor = { ForecastText.compact(it, phrases, useClockTimes) },
         )
     }
