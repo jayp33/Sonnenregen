@@ -6,7 +6,8 @@
 #   e.g. scripts/upload-debug-apk.sh v0.1.0-debug
 #
 # The tag is the GitHub release name. Reusing an existing tag replaces the
-# uploaded APK; the generated timestamp tag normally creates a new release.
+# uploaded APK and refreshes its notes; the generated timestamp tag normally
+# creates a new release. Release notes list every commit since the last tag.
 set -euo pipefail
 
 tag="${1:-$(date +%Y%m%d-%H%M%S)}"
@@ -57,17 +58,43 @@ if [[ ! -f "$apk" ]]; then
     exit 1
 fi
 
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+# Build release notes from the commits since the nearest reachable tag. With no
+# tags yet, fall back to the whole history.
+last_tag="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+if [[ -n "$last_tag" ]]; then
+    range="${last_tag}..HEAD"
+    since="Changes since $last_tag"
+else
+    range="HEAD"
+    since="Changes since repository start"
+fi
+notes="$tmp/release-notes.md"
+{
+    echo "Debug build of Sonnenregen."
+    echo
+    echo "$since:"
+    if commits="$(git log --pretty=format:'- %s (%h)' "$range")" && [[ -n "$commits" ]]; then
+        printf '%s\n' "$commits"
+    else
+        echo "- No commits in this range."
+    fi
+} > "$notes"
+
 if ! gh release view "$tag" >/dev/null 2>&1; then
     # Let GitHub create the tag on its default branch: a local-only HEAD SHA
     # would be rejected as an invalid target_commitish.
     gh release create "$tag" \
         --title "$tag" \
-        --notes "Debug build of Sonnenregen." \
+        --notes-file "$notes" \
         --prerelease
+else
+    # Reused tags keep the same APK name, so also refresh the changelog.
+    gh release edit "$tag" --notes-file "$notes"
 fi
 
-tmp="$(mktemp -d)"
-trap 'rm -rf "$tmp"' EXIT
 asset="$tmp/sonnenregen-${tag}.apk"
 cp "$apk" "$asset"
 
