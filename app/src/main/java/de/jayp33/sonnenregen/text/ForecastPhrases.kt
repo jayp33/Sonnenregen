@@ -51,7 +51,8 @@ data class ForecastPhrases(
     val rainFor: String,
     val rainNow: String,
     val rainAgain: String,
-    /** Replaces the second onset when it begins exactly as the first precipitation ends. */
+    /** Replaces the onset that begins exactly when another condition ends. */
+    val thenSun: String,
     val thenRain: String,
     val thenSnow: String,
     val noSun: String,
@@ -90,6 +91,7 @@ data class ForecastPhrases(
             rainFor = context.getString(R.string.rain_for),
             rainNow = context.getString(R.string.rain_now),
             rainAgain = context.getString(R.string.rain_again),
+            thenSun = context.getString(R.string.then_sun),
             thenRain = context.getString(R.string.then_rain),
             thenSnow = context.getString(R.string.then_snow),
             noSun = context.getString(R.string.no_sun),

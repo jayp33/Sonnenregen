@@ -28,8 +28,9 @@ and German, selected by device locale.
   Sun is always present. Rain and snow each get their own phrase when forecast in
   the 48-hour window, so a mixed forecast reads
   `Snow in 42 min, rain at 18:00, sun tomorrow at 08:00`; if neither is
-  expected, the plain `no rain` phrase fills the second slot. When snow ends
-  exactly as rain starts, the repeated time is replaced with
+  expected, the plain `no rain` phrase fills the second slot. When one condition
+  ends exactly as another starts (sun/rain/snow in either direction), the
+  repeated time is replaced with `then rain`, `then sun` or `then snow`, e.g.
   `Snow for 1 h 19 min, then rain, no sun`. With one city the place name is the notification
   header; with two or more cities a wrapping text block shows `City: summary`
   lines in your chosen city order. The body always wraps, so long city names or

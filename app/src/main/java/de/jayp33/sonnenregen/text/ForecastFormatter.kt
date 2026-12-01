@@ -43,24 +43,19 @@ object ForecastFormatter {
         val hasRain = rain.currently || rain.minutes != null
         // Snow is optional: forecasts stored before snow support have none.
         val snow = forecast.snow?.takeIf { it.currently || it.minutes != null }
-        // Snow ending exactly when rain begins (or vice versa) is one handoff,
-        // not two separate onsets: "Snow for 1 h, then rain, no sun".
-        val handoffTo = when {
-            snow != null && followsDirectly(snow, rain) -> Condition.RAIN
-            snow != null && followsDirectly(rain, snow) -> Condition.SNOW
-            else -> null
-        }
-        val changes = buildList {
+        val known = buildList {
             add(forecast.sun)
             if (hasRain) add(rain)
             if (snow != null) add(snow)
-            if (!hasRain && snow == null) add(rain) // renders as "no rain"
         }
+        val handoff = handoffTo(known)
+        // A forecast without rain/snow still needs the plain "no rain" slot.
+        val changes = if (!hasRain && snow == null) known + rain else known
         return compact(
             changes = changes,
             phrases = phrases,
             rainAgainInMinutes = forecast.rainOutlook.againInMinutes,
-            handoffTo = handoffTo,
+            handoffTo = handoff,
             clockTimes = clockTimes,
             now = forecast.now,
         )
@@ -102,15 +97,16 @@ object ForecastFormatter {
         )
         val texts = ordered.mapIndexed { index, change ->
             val text = when {
-                change.condition == handoffTo && change.condition == Condition.RAIN -> phrases.thenRain
-                change.condition == handoffTo && change.condition == Condition.SNOW -> phrases.thenSnow
-                else -> phrase(
+                change.condition != handoffTo -> phrase(
                     change,
                     phrases,
                     rainAgainInMinutes.takeIf { change.condition == Condition.RAIN },
                     clockTimes,
                     reference,
                 )
+                change.condition == Condition.SUN -> phrases.thenSun
+                change.condition == Condition.RAIN -> phrases.thenRain
+                else -> phrases.thenSnow
             }
             if (index > 0 && phrases.lowerCaseTrailing) {
                 text.replaceFirstChar { it.lowercase() }
@@ -345,6 +341,21 @@ object ForecastFormatter {
 
     private fun minutesBetween(from: OffsetDateTime, to: OffsetDateTime): Long =
         Duration.between(from, to).seconds.toDouble().div(60).roundToLong()
+
+    /**
+     * The condition that starts exactly when another one ends, if any. Used by
+     * both the live and the stored-forecast renderers so they agree.
+     */
+    internal fun handoffTo(changes: List<Change>): Condition? {
+        changes.forEach { ending ->
+            changes.forEach { starting ->
+                if (starting.condition != ending.condition && followsDirectly(ending, starting)) {
+                    return starting.condition
+                }
+            }
+        }
+        return null
+    }
 
     /** True when [ending]'s end time is exactly [starting]'s onset. */
     private fun followsDirectly(ending: Change, starting: Change): Boolean {

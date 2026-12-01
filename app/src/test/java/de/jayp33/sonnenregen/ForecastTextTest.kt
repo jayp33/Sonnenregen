@@ -43,6 +43,33 @@ class ForecastTextTest {
     }
 
     @Test
+    fun clock_mode_re_renders_a_direct_sun_to_rain_handoff() {
+        val handoff = storedForecast().copy(
+            sunChange = ChangeSnapshot(
+                condition = Condition.SUN,
+                currently = true,
+                event = Event.ENDS,
+                atEpochMillis = tomorrowMorning.toInstant().toEpochMilli(),
+            ),
+            rainChange = ChangeSnapshot(
+                condition = Condition.RAIN,
+                currently = false,
+                event = Event.STARTS,
+                atEpochMillis = tomorrowMorning.toInstant().toEpochMilli(),
+            ),
+        )
+
+        assertEquals(
+            "Sun until tomorrow at 08:00, then rain",
+            ForecastText.compact(handoff, english, true),
+        )
+        assertEquals(
+            "Sonne bis morgen um 8 Uhr, dann Regen",
+            ForecastText.compact(handoff, german, true),
+        )
+    }
+
+    @Test
     fun forecasts_without_snapshots_keep_their_stored_text() {
         val old = storedForecast().copy(sunChange = null, rainChange = null)
 

@@ -210,6 +210,98 @@ class ForecastFormatterTest {
     }
 
     @Test
+    fun compact_joins_a_direct_sun_to_rain_handoff() {
+        val reference = OffsetDateTime.parse("2026-11-21T08:00:00+01:00")
+        val handoff = reference.plusMinutes(32)
+        val forecast = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page()).copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, currently = true, minutes = 32),
+            rain = changeAt(Condition.RAIN, at = handoff, minutes = 32),
+            snow = change(Condition.SNOW),
+        )
+
+        assertEquals("Sun for 32 min, then rain", ForecastFormatter.compact(forecast, english))
+        assertEquals("Sonne noch 32 Min., dann Regen", ForecastFormatter.compact(forecast, german))
+    }
+
+    @Test
+    fun compact_joins_a_direct_rain_to_sun_handoff() {
+        val reference = OffsetDateTime.parse("2026-11-21T08:00:00+01:00")
+        val handoff = reference.plusMinutes(32)
+        val forecast = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page()).copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, minutes = 32),
+            rain = changeAt(Condition.RAIN, at = handoff, currently = true, minutes = 32),
+            snow = change(Condition.SNOW),
+        )
+
+        assertEquals("Rain for 32 min, then sun", ForecastFormatter.compact(forecast, english))
+        assertEquals("Regen noch 32 Min., dann Sonne", ForecastFormatter.compact(forecast, german))
+    }
+
+    @Test
+    fun compact_joins_sun_and_rain_in_clock_mode_too() {
+        val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
+        val handoff = reference.plusHours(3)
+        val forecast = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page()).copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, currently = true, minutes = 180),
+            rain = changeAt(Condition.RAIN, at = handoff, minutes = 180),
+            snow = change(Condition.SNOW),
+        )
+
+        assertEquals(
+            "Sonne bis 11 Uhr, dann Regen",
+            ForecastFormatter.compact(forecast, german, clockTimes = true),
+        )
+    }
+
+    @Test
+    fun compact_joins_a_long_range_rain_to_sun_handoff_in_clock_mode() {
+        val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
+        val handoff = OffsetDateTime.parse("2026-12-01T15:00:00+01:00")
+        val forecast = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page()).copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, minutes = 1140),
+            rain = changeAt(Condition.RAIN, at = handoff, currently = true, minutes = 1140),
+            snow = change(Condition.SNOW),
+        )
+
+        assertEquals(
+            "Rain until tomorrow at 15:00, then sun",
+            ForecastFormatter.compact(forecast, english, clockTimes = true),
+        )
+        assertEquals(
+            "Regen bis morgen um 15 Uhr, dann Sonne",
+            ForecastFormatter.compact(forecast, german, clockTimes = true),
+        )
+    }
+
+    @Test
+    fun compact_joins_both_direct_sun_and_snow_handoffs() {
+        val reference = OffsetDateTime.parse("2026-11-21T08:00:00+01:00")
+        val handoff = reference.plusMinutes(15)
+        val base = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page())
+        val snowToSun = base.copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, minutes = 15),
+            rain = change(Condition.RAIN),
+            snow = changeAt(Condition.SNOW, at = handoff, currently = true, minutes = 15),
+        )
+        val sunToSnow = base.copy(
+            now = reference,
+            sun = changeAt(Condition.SUN, at = handoff, currently = true, minutes = 15),
+            rain = change(Condition.RAIN),
+            snow = changeAt(Condition.SNOW, at = handoff, minutes = 15),
+        )
+
+        assertEquals("Snow for 15 min, then sun", ForecastFormatter.compact(snowToSun, english))
+        assertEquals("Schnee noch 15 Min., dann Sonne", ForecastFormatter.compact(snowToSun, german))
+        assertEquals("Sun for 15 min, then snow", ForecastFormatter.compact(sunToSnow, english))
+        assertEquals("Sonne noch 15 Min., dann Schnee", ForecastFormatter.compact(sunToSnow, german))
+    }
+
+    @Test
     fun compact_keeps_separate_onsets_without_a_handoff() {
         val base = ForecastAnalyzer.analyze("berlin", TestData.page(), TestData.page())
         val reference = OffsetDateTime.parse("2026-11-21T08:00:00+01:00")

@@ -2,8 +2,6 @@ package de.jayp33.sonnenregen.text
 
 import de.jayp33.sonnenregen.data.CityForecast
 import de.jayp33.sonnenregen.domain.ChangeSnapshot
-import de.jayp33.sonnenregen.domain.Condition
-import de.jayp33.sonnenregen.domain.Event
 import de.jayp33.sonnenregen.domain.toChange
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -30,17 +28,19 @@ object ForecastText {
         val hasRain = rain.currently || rain.event != null
         val hasSnow = snow != null && (snow.currently || snow.event != null)
 
-        val changes = buildList {
+        val known = buildList {
             add(sun.toChange(zone, reference))
             if (hasRain) add(rain.toChange(zone, reference))
             if (snow != null && hasSnow) add(snow.toChange(zone, reference))
-            if (!hasRain && !hasSnow) add(rain.toChange(zone, reference)) // renders as "no rain"
         }
+        val handoff = ForecastFormatter.handoffTo(known)
+        // A forecast without rain/snow still needs the plain "no rain" slot.
+        val changes = if (!hasRain && !hasSnow) known + rain.toChange(zone, reference) else known
         return ForecastFormatter.compact(
             changes = changes,
             phrases = phrases,
             rainAgainInMinutes = againInMinutes(forecast, reference, zone),
-            handoffTo = handoff(snow, rain),
+            handoffTo = handoff,
             clockTimes = true,
             now = reference,
         )
@@ -97,19 +97,6 @@ object ForecastText {
             clockTimes = true,
             now = reference,
         )
-    }
-
-    /** A direct handoff is one phrase, not two repeated times. */
-    private fun handoff(snow: ChangeSnapshot?, rain: ChangeSnapshot): Condition? = when {
-        snow != null && snow.currently && !rain.currently &&
-            snow.event == Event.ENDS && rain.event == Event.STARTS &&
-            snow.atEpochMillis == rain.atEpochMillis -> Condition.RAIN
-
-        snow != null && rain.currently && !snow.currently &&
-            rain.event == Event.ENDS && snow.event == Event.STARTS &&
-            rain.atEpochMillis == snow.atEpochMillis -> Condition.SNOW
-
-        else -> null
     }
 
     private fun againInMinutes(
