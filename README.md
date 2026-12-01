@@ -34,9 +34,12 @@ and German, selected by device locale.
   `Snow for 1 h 19 min, then rain, no sun`. With one city the place name is the notification
   header; with two or more cities a wrapping text block shows `City: summary`
   lines in your chosen city order. The body always wraps, so long city names or
-  summaries don't hide the forecast on narrow screens. Per-city **Show in
-  notification** switches keep the app overview broad while the notification
-  stays concise. If rain resumes inside the 90-minute window, the rain phrase
+  summaries don't hide the forecast on narrow screens. A city in another time
+  zone gets its current hour difference appended in the app and notifications,
+  e.g. `London (-1)` or `Singapore (+7)` when the device is in Berlin; no suffix
+  appears when the zones match. Per-city **Show in notification** switches keep
+  the app overview broad while the notification stays concise. If rain resumes
+  inside the 90-minute window, the rain phrase
   gains `(again in 45 min)`. Tapping the notification opens the app directly;
   the only action is **Refresh**.
 - **Per-city sun/rain/snow alerts**: each city's details offer optional **Notify

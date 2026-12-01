@@ -337,8 +337,13 @@ manual refreshes.
 - With exactly one city, title = the real place name and the compact line as the
   notification body.
 - With two or more cities, title = app name and one `<place name>: <summary>`
-  line per visible city, in the user's current city order. Hidden cities stay in
-  the app but are filtered out by `buildStatuses()`, including the timestamp rule.
+  line per visible city, in the user's current city order. In both shapes,
+  `displayNameWithTimezone()` appends the hour difference from the device's zone
+  (`London (-1)`, `Singapore (+7)`); equal zones get no suffix. The difference is
+  computed from the forecast's zone at the stored reference instant, so a device
+  in DST sees `Singapore (+6)` in summer. The app's city list uses the same label.
+  Hidden cities stay in the app but are filtered out by `buildStatuses()`,
+  including the timestamp rule.
   With no visible cities, the body is
   the empty-state line.
 - Both shapes use `BigTextStyle`. It wraps long single-city summaries and long

@@ -2,6 +2,8 @@ package de.jayp33.sonnenregen.data
 
 import de.jayp33.sonnenregen.domain.displayCity
 import de.jayp33.sonnenregen.domain.displayNameFor
+import de.jayp33.sonnenregen.domain.displayNameWithTimezone
+import java.time.Instant
 
 /** One city's line in the notification, in configured city order. */
 data class CityStatus(
@@ -23,7 +25,11 @@ fun buildStatuses(
     when {
         forecast != null -> CityStatus(
             city = city,
-            displayName = displayNameFor(city, forecast.displayName),
+            displayName = displayNameWithTimezone(
+                displayNameFor(city, forecast.displayName),
+                forecast.timezone,
+                Instant.ofEpochMilli(forecast.referenceMillis),
+            ),
             compactSummary = compactFor(forecast),
             fetchedAtMillis = forecast.fetchedAtMillis,
             stale = city in staleCities,

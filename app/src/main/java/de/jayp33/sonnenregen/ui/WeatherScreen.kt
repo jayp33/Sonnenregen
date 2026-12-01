@@ -60,11 +60,13 @@ import de.jayp33.sonnenregen.domain.cityWebsiteUrl
 import de.jayp33.sonnenregen.domain.currentOrFutureHours
 import de.jayp33.sonnenregen.domain.currentOrFutureNowcast
 import de.jayp33.sonnenregen.domain.displayCity
+import de.jayp33.sonnenregen.domain.displayNameWithTimezone
 import de.jayp33.sonnenregen.domain.isRain
 import de.jayp33.sonnenregen.domain.isSnow
 import de.jayp33.sonnenregen.domain.isSun
 import de.jayp33.sonnenregen.domain.isValidCitySlug
 import de.jayp33.sonnenregen.domain.normalizeCity
+import java.time.Instant
 import de.jayp33.sonnenregen.notification.AlertKey
 import de.jayp33.sonnenregen.notification.AlertKind
 import de.jayp33.sonnenregen.notification.BatteryOptimizations
@@ -216,8 +218,17 @@ fun WeatherScreen() {
                 } else {
                     cities.forEachIndexed { index, city ->
                         val forecast = forecasts[city]
-                        val label = forecast?.displayName?.takeIf { it.isNotBlank() }
+                        val name = forecast?.displayName?.takeIf { it.isNotBlank() }
                             ?: displayCity(city)
+                        val label = if (forecast != null) {
+                            displayNameWithTimezone(
+                                name,
+                                forecast.timezone,
+                                Instant.ofEpochMilli(forecast.referenceMillis),
+                            )
+                        } else {
+                            name
+                        }
 
                         CityItem(
                             label = label,

@@ -3,6 +3,8 @@ package de.jayp33.sonnenregen.notification
 import de.jayp33.sonnenregen.data.CityForecast
 import de.jayp33.sonnenregen.domain.TIMEZONE
 import de.jayp33.sonnenregen.domain.displayNameFor
+import de.jayp33.sonnenregen.domain.displayNameWithTimezone
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 /** Which condition a per-city alert is about. */
@@ -117,7 +119,11 @@ object AlertPlanner {
             }.takeIf { !currently }
             val alert = WeatherAlert(
                 city = city,
-                displayName = displayNameFor(city, forecast.displayName),
+                displayName = displayNameWithTimezone(
+                    displayNameFor(city, forecast.displayName),
+                    forecast.timezone,
+                    Instant.ofEpochMilli(forecast.referenceMillis),
+                ),
                 kind = kind,
                 leadMinutes = lead,
                 eventAtMillis = eventAt,
