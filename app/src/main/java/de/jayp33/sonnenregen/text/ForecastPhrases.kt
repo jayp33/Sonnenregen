@@ -3,12 +3,20 @@ package de.jayp33.sonnenregen.text
 import android.content.Context
 import de.jayp33.sonnenregen.R
 
+/** Whether the active locale writes "12 Uhr" instead of "12:00 Uhr". */
+fun shortFullHours(context: Context): Boolean =
+    context.resources.getBoolean(R.bool.clock_short_full_hours)
+
 /**
  * Phrases for the optional clock-time style ("tomorrow at 08:00") used for
  * events outside the 90-minute countdown window.
  */
 data class ClockPhrases(
+    /** German writes "12 Uhr" for a full hour; English keeps "12:00". */
+    val shortFullHours: Boolean = false,
     val today: String = "",
+    /** Same-day end time after "bis", where German omits the extra "um". */
+    val untilToday: String = "",
     val tomorrow: String = "",
     val dayAfterTomorrow: String = "",
     val date: String = "",
@@ -104,7 +112,9 @@ data class ForecastPhrases(
             summarySnowOngoing = context.getString(R.string.summary_snow_ongoing),
             summaryNoSnow = context.getString(R.string.summary_no_snow),
             clock = ClockPhrases(
+                shortFullHours = shortFullHours(context),
                 today = context.getString(R.string.clock_today),
+                untilToday = context.getString(R.string.clock_until_today),
                 tomorrow = context.getString(R.string.clock_tomorrow),
                 dayAfterTomorrow = context.getString(R.string.clock_day_after_tomorrow),
                 date = context.getString(R.string.clock_date),

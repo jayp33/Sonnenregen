@@ -1,10 +1,10 @@
 package de.jayp33.sonnenregen.text
 
-import de.jayp33.sonnenregen.domain.CLOCK_TIME
 import de.jayp33.sonnenregen.domain.Change
 import de.jayp33.sonnenregen.domain.Condition
 import de.jayp33.sonnenregen.domain.Event
 import de.jayp33.sonnenregen.domain.Forecast
+import de.jayp33.sonnenregen.domain.formatClockTime
 import java.time.Duration
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
@@ -138,7 +138,7 @@ object ForecastFormatter {
         }
 
         if (useClock(current, clockTimes, reference, phrases)) {
-            val label = clockLabel(current.at!!, reference!!, phrases)
+            val label = clockLabel(current.at!!, reference!!, phrases, ending = current.currently)
             return when (current.condition) {
                 Condition.SUN -> format(
                     if (current.currently) {
@@ -253,7 +253,7 @@ object ForecastFormatter {
                 Condition.SNOW -> if (change.currently) phrases.snowNow else phrases.noSnow
             }
         } else if (useClock(change, clockTimes, reference, phrases)) {
-            val label = clockLabel(change.at!!, reference!!, phrases)
+            val label = clockLabel(change.at!!, reference!!, phrases, ending = change.currently)
             when (change.condition) {
                 Condition.SUN -> format(
                     if (change.currently) phrases.clock.sunUntil else phrases.clock.sunAt,
@@ -313,12 +313,13 @@ object ForecastFormatter {
         at: OffsetDateTime,
         reference: OffsetDateTime,
         phrases: ForecastPhrases,
+        ending: Boolean = false,
     ): String {
         val clock = phrases.clock
         val days = ChronoUnit.DAYS.between(reference.toLocalDate(), at.toLocalDate())
-        val time = at.toLocalTime().format(CLOCK_TIME)
+        val time = formatClockTime(at.toLocalTime(), clock.shortFullHours)
         return when {
-            days <= 0L -> format(clock.today, time)
+            days <= 0L -> format(if (ending) clock.untilToday else clock.today, time)
             days == 1L -> format(clock.tomorrow, time)
             days == 2L -> format(clock.dayAfterTomorrow, time)
             else -> format(

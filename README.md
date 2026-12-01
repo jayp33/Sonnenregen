@@ -21,6 +21,8 @@ and German, selected by device locale.
   By default, events more than 90 minutes away use a clock time (`at 18:30`
   today, `tomorrow at 08:00`, `the day after tomorrow at 08:00`, or a dated
   time); inside the 90-minute window the familiar `in 45 min` countdown stays.
+  German drops `:00` for full hours (`morgen um 8 Uhr`, `Regen bis 12 Uhr`),
+  English keeps `08:00`.
   A **Show clock times instead of durations** switch restores the old duration
   wording, and both the app details and the notification update immediately.
   Sun is always present. Rain and snow each get their own phrase when forecast in

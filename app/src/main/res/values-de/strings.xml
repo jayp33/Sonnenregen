@@ -48,7 +48,7 @@
     <string name="disable_notification">Laufende Benachrichtigung deaktivieren</string>
     <string name="enable_notification">Laufende Benachrichtigung aktivieren</string>
     <string name="clock_times_setting">Uhrzeit statt Dauer anzeigen</string>
-    <string name="clock_times_hint">Ereignisse, die mehr als 90 Minuten entfernt sind, erscheinen als „morgen um 08:00 Uhr“ statt „in 15 Std.“. Innerhalb von 90 Minuten bleibt der Countdown.</string>
+    <string name="clock_times_hint">Ereignisse, die mehr als 90 Minuten entfernt sind, erscheinen als „morgen um 8 Uhr“ statt „in 15 Std.“. Innerhalb von 90 Minuten bleibt der Countdown.</string>
     <string name="frequent_refresh_setting">Häufiger aktualisieren bei Wetteränderungen</string>
     <string name="frequent_refresh_hint">Für Orte in der Benachrichtigung alle 5 Minuten aktualisieren, solange Sonne, Regen oder Schnee innerhalb der nächsten 90 Minuten beginnt oder endet.</string>
     <string name="allow_notifications">Benachrichtigungen erlauben</string>
@@ -87,6 +87,7 @@
     <string name="city_line">%1$s: %2$s</string>
 
     <bool name="forecast_lowercase_second">false</bool>
+    <bool name="clock_short_full_hours">true</bool>
     <string name="forecast_pair">%1$s, %2$s</string>
     <string name="forecast_triple">%1$s, %2$s, %3$s</string>
     <string name="duration_hours_minutes">%1$d Std. %2$d Min.</string>
@@ -109,6 +110,7 @@
     <string name="no_snow">kein Schnee</string>
 
     <string name="clock_today">um %1$s Uhr</string>
+    <string name="clock_until_today">%1$s Uhr</string>
     <string name="clock_tomorrow">morgen um %1$s Uhr</string>
     <string name="clock_day_after_tomorrow">übermorgen um %1$s Uhr</string>
     <string name="clock_date">am %1$s um %2$s Uhr</string>

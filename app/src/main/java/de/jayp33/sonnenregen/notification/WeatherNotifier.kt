@@ -11,9 +11,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import de.jayp33.sonnenregen.R
 import de.jayp33.sonnenregen.data.CityStatus
-import de.jayp33.sonnenregen.domain.CLOCK_TIME
 import de.jayp33.sonnenregen.domain.TIMEZONE
+import de.jayp33.sonnenregen.domain.formatClockTime
 import de.jayp33.sonnenregen.receiver.RefreshReceiver
+import de.jayp33.sonnenregen.text.shortFullHours
 import de.jayp33.sonnenregen.ui.MainActivity
 import java.time.Instant
 import java.time.ZoneId
@@ -117,7 +118,10 @@ object WeatherNotifier {
                 .toInt().coerceAtLeast(0)
             val zone = runCatching { ZoneId.of(alert.zoneId.ifBlank { TIMEZONE }) }
                 .getOrDefault(ZoneId.of(TIMEZONE))
-            val time = Instant.ofEpochMilli(eventAt).atZone(zone).toLocalTime().format(CLOCK_TIME)
+            val time = formatClockTime(
+                Instant.ofEpochMilli(eventAt).atZone(zone).toLocalTime(),
+                shortFullHours(context),
+            )
             return when (alert.kind) {
                 AlertKind.SUN -> context.getString(
                     R.string.alert_sun_in,

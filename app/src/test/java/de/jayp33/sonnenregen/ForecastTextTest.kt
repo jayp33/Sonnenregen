@@ -37,7 +37,7 @@ class ForecastTextTest {
             ForecastText.sunSummary(forecast, english, true),
         )
         assertEquals(
-            "Sonne scheint morgen um 08:00 Uhr.",
+            "Sonne scheint morgen um 8 Uhr.",
             ForecastText.sunSummary(forecast, german, true),
         )
     }

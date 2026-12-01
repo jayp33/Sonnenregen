@@ -666,7 +666,10 @@ class CityItemTest {
             R.string.sun,
             context.getString(
                 R.string.summary_sun_starts_clock,
-                context.getString(R.string.clock_tomorrow, "08:00"),
+                context.getString(
+                    R.string.clock_tomorrow,
+                    if (context.resources.getBoolean(R.bool.clock_short_full_hours)) "8" else "08:00",
+                ),
             ),
         )
         val forecast = forecastWith(HourKind.CLOUDY).copy(

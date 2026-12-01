@@ -45,9 +45,12 @@ which reads the templates from resources. The domain model only carries
 structured data (`Change`, `Condition`, `minutes`), never display strings.
 
 By default, events more than 90 minutes away are rendered as a clock time in the
-city's own offset: `um 18:30 Uhr` (today), `morgen um 08:00 Uhr`, `übermorgen um
-08:00 Uhr`, or a dated fallback. Inside the 90-minute nowcast window the relative
-countdown stays (`in 45 Min.`). The global **Uhrzeit statt Dauer anzeigen**
+city's own offset: `um 18:30 Uhr` (today), `morgen um 8 Uhr`, `übermorgen um
+8 Uhr`, or a dated fallback. Full hours omit `:00` in German only; English keeps
+`08:00`. Same-day ends drop the redundant `um` (`Regen bis 12 Uhr`). The same
+full-hour rule applies to lead-time alert notifications. Inside the
+90-minute nowcast window the relative countdown stays (`in 45 Min.`). The global
+**Uhrzeit statt Dauer anzeigen**
 switch (`clock_times` in DataStore, on by default) restores the old duration
 wording. `CityForecast` stores each condition's absolute event time in
 `sunChange`/`rainChange`/`snowChange`, so toggling the switch can re-render the

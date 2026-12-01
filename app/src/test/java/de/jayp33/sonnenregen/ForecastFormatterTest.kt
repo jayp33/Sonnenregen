@@ -5,10 +5,12 @@ import de.jayp33.sonnenregen.domain.Condition
 import de.jayp33.sonnenregen.domain.Event
 import de.jayp33.sonnenregen.domain.ForecastAnalyzer
 import de.jayp33.sonnenregen.domain.RainOutlook
+import de.jayp33.sonnenregen.domain.formatClockTime
 import de.jayp33.sonnenregen.text.ForecastFormatter
 import de.jayp33.sonnenregen.text.ForecastPhrases
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.LocalTime
 import java.time.OffsetDateTime
 
 class ForecastFormatterTest {
@@ -238,6 +240,80 @@ class ForecastFormatterTest {
     }
 
     @Test
+    fun full_hours_are_shortened_only_when_the_locale_asks_for_it() {
+        assertEquals("12", formatClockTime(LocalTime.of(12, 0), true))
+        assertEquals("0", formatClockTime(LocalTime.MIDNIGHT, true))
+        assertEquals("12:30", formatClockTime(LocalTime.of(12, 30), true))
+        assertEquals("12:00", formatClockTime(LocalTime.of(12, 0), false))
+    }
+
+    @Test
+    fun german_shortens_only_full_hours_in_clock_times() {
+        val reference = OffsetDateTime.parse("2026-11-30T08:00:00+01:00")
+        val noon = changeAt(
+            Condition.RAIN,
+            at = OffsetDateTime.parse("2026-11-30T12:00:00+01:00"),
+            minutes = 240,
+        )
+        val halfPast = noon.copy(
+            at = OffsetDateTime.parse("2026-11-30T12:30:00+01:00"),
+            minutes = 270,
+        )
+
+        assertEquals(
+            "Regen um 12 Uhr, keine Sonne",
+            ForecastFormatter.compact(
+                sun = change(Condition.SUN),
+                rain = noon,
+                phrases = german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Regen um 12:30 Uhr, keine Sonne",
+            ForecastFormatter.compact(
+                sun = change(Condition.SUN),
+                rain = halfPast,
+                phrases = german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Rain at 12:00, no sun",
+            ForecastFormatter.compact(
+                sun = change(Condition.SUN),
+                rain = noon,
+                phrases = english,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+
+        val rainEnds = noon.copy(currently = true, event = Event.ENDS)
+        assertEquals(
+            "Regen bis 12 Uhr, keine Sonne",
+            ForecastFormatter.compact(
+                sun = change(Condition.SUN),
+                rain = rainEnds,
+                phrases = german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+        assertEquals(
+            "Regen dauert noch bis 12 Uhr.",
+            ForecastFormatter.verbose(
+                rainEnds,
+                german,
+                clockTimes = true,
+                now = reference,
+            ),
+        )
+    }
+
+    @Test
     fun clock_times_replace_long_durations() {
         val reference = OffsetDateTime.parse("2026-11-30T20:00:00+01:00")
         val tomorrowMorning = OffsetDateTime.parse("2026-12-01T08:00:00+01:00")
@@ -258,7 +334,7 @@ class ForecastFormatterTest {
             ),
         )
         assertEquals(
-            "Sonne morgen um 08:00 Uhr, kein Regen",
+            "Sonne morgen um 8 Uhr, kein Regen",
             ForecastFormatter.compact(
                 sun = sunTomorrow,
                 rain = change(Condition.RAIN),
@@ -392,7 +468,7 @@ class ForecastFormatterTest {
             ),
         )
         assertEquals(
-            "Regen bis morgen um 08:00 Uhr, keine Sonne",
+            "Regen bis morgen um 8 Uhr, keine Sonne",
             ForecastFormatter.compact(
                 sun = change(Condition.SUN),
                 rain = rainEndsTomorrow,
@@ -427,7 +503,7 @@ class ForecastFormatterTest {
             ),
         )
         assertEquals(
-            "Sonne scheint morgen um 08:00 Uhr.",
+            "Sonne scheint morgen um 8 Uhr.",
             ForecastFormatter.verbose(
                 tomorrowMorning,
                 german,
@@ -445,7 +521,7 @@ class ForecastFormatterTest {
             ),
         )
         assertEquals(
-            "Regen beginnt um 23:00 Uhr.",
+            "Regen beginnt um 23 Uhr.",
             ForecastFormatter.verbose(
                 laterTonight,
                 german,
