@@ -19,9 +19,8 @@ reference implementation and for debugging, but the mobile app is standalone.
 - **WorkManager** for periodic work. A 15-minute interval is the minimum
   supported by periodic work, and is accepted as the default cadence. The
   optional frequent mode instead chains self-rescheduling one-shot jobs at
-  5- or 1-minute intervals for notification cities, so it still avoids a
-  foreground service.
-  This avoids foreground-service restrictions entirely.
+  5-minute intervals for notification cities. This avoids foreground-service
+  restrictions entirely.
 - No foreground service. `ACTION_USER_PRESENT` / `ACTION_SCREEN_ON` are not
   exempt implicit broadcasts on API 26+, so a manifest receiver cannot reliably
   trigger an immediate refresh. Instead we rely on Doze: WorkManager jobs are
@@ -105,9 +104,8 @@ app and the notification, so `frankfurt-oder` becomes `Frankfurt (Oder)` and
   new wording and users can switch back to durations.
 - `frequent_refresh`: enables the optional 5-minute chain while a start or end
   is within 90 minutes for a city shown in the notification; missing means off.
-- `frequent_refresh_active`: additionally refreshes every minute while a
-  condition is already ongoing; missing means off, and it has no effect unless
-  `frequent_refresh` is also on.
+  No faster interval is offered: weather services are rarely more precise than
+  that.
 
 The original single-city keys are read once and migrated on first access, so an
 existing installation keeps its Berlin forecast after the upgrade.
@@ -265,16 +263,15 @@ On each run:
 
 ### Optional frequent refresh
 
-Two opt-in global switches shorten the interval around forecast changes. They
-only apply to cities currently shown in the notification; hidden cities keep the
+One opt-in global switch shortens the interval around forecast changes. It only
+applies to cities currently shown in the notification; hidden cities keep the
 normal 15-minute cadence.
 
 - **Refresh more often around forecast changes** (`frequent_refresh`) runs the
   worker every 5 minutes while sun, rain or snow is due to start or end within
-  the next 90 minutes.
-- **Refresh every minute during an ongoing event**
-  (`frequent_refresh_active`) upgrades that cadence to one minute while any of
-  those conditions is already active; it requires the first switch.
+  the next 90 minutes. An ongoing condition counts through its end time; a
+  spell ending later than 90 minutes away does not start the chain. There is no
+  one-minute option, since the providers are not accurate enough to benefit.
 
 WorkManager cannot express intervals below 15 minutes with periodic work, so
 `FrequentRefreshPlanner` computes the affected visible cities and the next delay.
@@ -395,7 +392,7 @@ manual refreshes.
   Do **not** put a literal `"Updated 25 min ago"` string in the notification
   text — it is a snapshot and would freeze until the next worker run. The
   periodic worker cannot tick more often than every 15 minutes; the optional
-  frequent chain only adds runs for cities with an imminent or ongoing change.
+  frequent chain only adds 5-minute runs for cities with an imminent change.
 - Tapping the notification body opens `MainActivity` directly via a
   `PendingIntent` with `CLEAR_TOP | SINGLE_TOP`, reusing an existing task.
   Actions: **Refresh** only.

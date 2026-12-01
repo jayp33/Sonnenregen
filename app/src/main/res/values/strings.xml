@@ -51,8 +51,6 @@
     <string name="clock_times_hint">Events more than 90 minutes away appear as “tomorrow at 08:00” instead of “in 15 h”. Within 90 minutes the countdown stays.</string>
     <string name="frequent_refresh_setting">Refresh more often around forecast changes</string>
     <string name="frequent_refresh_hint">For cities shown in the notification, refresh every 5 minutes while sun, rain or snow starts or ends within the next 90 minutes.</string>
-    <string name="frequent_refresh_active_setting">Refresh every minute during an ongoing event</string>
-    <string name="frequent_refresh_active_hint">While sun, rain or snow is already happening in a notification city, refresh every minute instead of every 5 minutes.</string>
     <string name="allow_notifications">Allow notifications</string>
     <string name="ignore_battery_optimizations">Exempt from battery optimization</string>
     <string name="battery_optimizations_hint">Keeps alerts and the ongoing notification from being delayed by Doze.</string>

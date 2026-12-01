@@ -177,7 +177,6 @@ class WeatherStore(context: Context) {
         dataStore.data.map { decodeLeadMinutes(it[SNOW_LEAD_MINUTES]) }
     val clockTimesFlow: Flow<Boolean> = dataStore.data.map(::clockTimesFrom)
     val frequentRefreshFlow: Flow<Boolean> = dataStore.data.map(::frequentRefreshFrom)
-    val frequentRefreshActiveFlow: Flow<Boolean> = dataStore.data.map(::frequentRefreshActiveFrom)
 
     /** Cities in the order the user added them. */
     suspend fun cities(): List<String> = dataStore.data.first().let(::citiesFrom)
@@ -396,7 +395,7 @@ class WeatherStore(context: Context) {
 
     private fun clockTimesFrom(prefs: Preferences): Boolean = prefs[CLOCK_TIMES] ?: true
 
-    /** Opt-in faster updates around forecast changes; both default to off. */
+    /** Opt-in 5-minute updates around forecast changes; off by default. */
     suspend fun isFrequentRefreshEnabled(): Boolean =
         dataStore.data.first().let(::frequentRefreshFrom)
 
@@ -404,17 +403,7 @@ class WeatherStore(context: Context) {
         dataStore.edit { prefs -> prefs[FREQUENT_REFRESH] = enabled }
     }
 
-    suspend fun isFrequentRefreshActiveEnabled(): Boolean =
-        dataStore.data.first().let(::frequentRefreshActiveFrom)
-
-    suspend fun setFrequentRefreshActiveEnabled(enabled: Boolean) {
-        dataStore.edit { prefs -> prefs[FREQUENT_REFRESH_ACTIVE] = enabled }
-    }
-
     private fun frequentRefreshFrom(prefs: Preferences): Boolean = prefs[FREQUENT_REFRESH] ?: false
-
-    private fun frequentRefreshActiveFrom(prefs: Preferences): Boolean =
-        prefs[FREQUENT_REFRESH_ACTIVE] ?: false
 
     private fun citiesFrom(prefs: Preferences): List<String> {
         val encoded = prefs[CITIES] ?: return listOf(legacyCity(prefs) ?: DEFAULT_CITY)
@@ -470,7 +459,6 @@ class WeatherStore(context: Context) {
         val ENABLED = booleanPreferencesKey("enabled")
         val CLOCK_TIMES = booleanPreferencesKey("clock_times")
         val FREQUENT_REFRESH = booleanPreferencesKey("frequent_refresh")
-        val FREQUENT_REFRESH_ACTIVE = booleanPreferencesKey("frequent_refresh_active")
 
         // Original single-city schema, read once for migration.
         val LEGACY_CITY = stringPreferencesKey("city")

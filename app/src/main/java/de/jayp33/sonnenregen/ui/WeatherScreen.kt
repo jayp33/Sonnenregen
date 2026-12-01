@@ -95,7 +95,6 @@ fun WeatherScreen() {
     var snowLeadMinutes by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var clockTimes by remember { mutableStateOf(true) }
     var frequentRefresh by remember { mutableStateOf(false) }
-    var frequentRefreshActive by remember { mutableStateOf(false) }
     var expandedCities by remember { mutableStateOf<Set<String>>(emptySet()) }
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var showAddCityDialog by remember { mutableStateOf(false) }
@@ -155,7 +154,6 @@ fun WeatherScreen() {
         launch { store.snowLeadMinutesFlow.collect { snowLeadMinutes = it } }
         launch { store.clockTimesFlow.collect { clockTimes = it } }
         launch { store.frequentRefreshFlow.collect { frequentRefresh = it } }
-        launch { store.frequentRefreshActiveFlow.collect { frequentRefreshActive = it } }
     }
 
     LaunchedEffect(Unit) {
@@ -435,33 +433,6 @@ fun WeatherScreen() {
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Switch(
-                            checked = frequentRefreshActive,
-                            enabled = frequentRefresh,
-                            onCheckedChange = { next ->
-                                frequentRefreshActive = next
-                                scope.launch {
-                                    store.setFrequentRefreshActiveEnabled(next)
-                                    WeatherScheduler.updateFrequent(context, immediately = next)
-                                }
-                            },
-                            modifier = Modifier.testTag(
-                                WeatherControlTags.FREQUENT_REFRESH_ACTIVE,
-                            ),
-                        )
-                        Text(stringResource(R.string.frequent_refresh_active_setting))
-                    }
-                    Text(
-                        stringResource(R.string.frequent_refresh_active_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                     !notificationGranted
                 ) {
@@ -597,7 +568,6 @@ internal object WeatherControlTags {
     const val BATTERY_OPTIMIZATIONS = "battery_optimizations_button"
     const val CLOCK_TIMES = "clock_times_switch"
     const val FREQUENT_REFRESH = "frequent_refresh_switch"
-    const val FREQUENT_REFRESH_ACTIVE = "frequent_refresh_active_switch"
 }
 
 /** Dropdown with the supported lead times; each condition uses its own setting. */

@@ -100,8 +100,7 @@ object WeatherScheduler {
         val plan = FrequentRefreshPlanner.plan(
             forecasts = store.forecasts(),
             visibleCities = store.cities() - store.hiddenCities(),
-            fiveMinuteEnabled = store.isFrequentRefreshEnabled(),
-            minuteEnabled = store.isFrequentRefreshActiveEnabled(),
+            frequentRefreshEnabled = store.isFrequentRefreshEnabled(),
             notificationsEnabled = store.isEnabled(),
             nowMillis = System.currentTimeMillis(),
         )
